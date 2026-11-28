@@ -1,0 +1,50 @@
+{
+  "slug": "jak-nakryc-stol-wigilijny",
+  "title": "Jak nakryć stół wigilijny? Srebrne sztućce, patery i dodatki",
+  "excerpt": "Jak nakryć stół wigilijny krok po kroku: układ srebrnych sztućców, patery i półmiski na 12 potraw, świeczniki i dodatki. Jak przygotować srebro przed świętami.",
+  "category": 23,
+  "tags": [
+    "Srebrne sztućce",
+    "Sztućce posrebrzane",
+    "poradnik",
+    "Wigilia",
+    "nakrycie stołu",
+    "srebrne patery",
+    "pielęgnacja srebra"
+  ],
+  "yoast": {
+    "focuskw": "jak nakryć stół wigilijny",
+    "title": "Jak nakryć stół wigilijny? Srebrne sztućce i patery",
+    "metadesc": "Jak nakryć stół wigilijny? Układ srebrnych sztućców, patery i półmiski na 12 potraw, świeczniki i dodatki. Praktyczny poradnik."
+  },
+  "images": {
+    "IMG2": {
+      "src": "/p/a/patera_wiede_ska.jpg",
+      "file": "srebrna-patera-na-ciasto-wigilia.jpg",
+      "title": "Patera Hefra na nóżce",
+      "alt": "Posrebrzana patera Hefra na nóżce na świąteczne ciasta i pierniki",
+      "caption": "Patera na nóżce porządkuje stół i eksponuje świąteczne wypieki"
+    },
+    "IMG3": {
+      "src": "/f/r/francuz_p_miskowy1.jpg",
+      "file": "zestaw-polmiskow-posrebrzanych-wzor-francuski.jpg",
+      "title": "Zestaw półmisków posrebrzanych wzór francuski",
+      "alt": "Zestaw posrebrzanych półmisków we wzorze francuskim do podawania potraw wigilijnych",
+      "caption": "Półmiski w jednym wzorze ułatwiają podanie dwunastu potraw"
+    },
+    "IMG4": {
+      "src": "/c/u/cukiernica_ks_warszawskie.jpg",
+      "file": "posrebrzana-cukiernica-ksiestwo-warszawskie.jpg",
+      "title": "Posrebrzana cukiernica Księstwo Warszawskie",
+      "alt": "Posrebrzana cukiernica Księstwo Warszawskie z pokrywką na świątecznym stole",
+      "caption": "Srebrne dodatki do deseru i kawy dopełniają świąteczne nakrycie"
+    }
+  },
+  "featured": {
+    "src": "/3/3/33-01381-5-srebrny-swiecznik-inglese-5-ramienny-palacowa-jadalnia.jpg",
+    "file": "srebrny-swiecznik-5-ramienny-stol-wigilijny.jpg",
+    "title": "Srebrny świecznik 5-ramienny Inglese",
+    "alt": "Srebrny świecznik 5-ramienny Inglese na eleganckim stole w jadalni",
+    "caption": "Srebrny świecznik to klasyczna ozdoba stołu wigilijnego"
+  }
+}

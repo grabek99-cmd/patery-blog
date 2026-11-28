@@ -1,0 +1,17 @@
+[
+ {
+  "id": 880,
+  "regex": "#<h2>Srebrny prezent do 300 zł.*?</ul>\\s*#su",
+  "new": ""
+ },
+ {
+  "id": 880,
+  "regex": "#(<p>)?Dla miłośników kawy i deserów.*?komplet kieliszków ze srebra 925</a>\\.(</p>)?\\s*#su",
+  "new": ""
+ },
+ {
+  "id": 880,
+  "regex": "# postaw na komplet sztućców\\. .*?srebrny świecznik 5-ramienny Inglese</a>\\.(</p>)?#su",
+  "new": " postaw na srebro stołowe. Efektownym wyborem będzie <a href=\"https://www.patery.com.pl/swiecznik-5-ramienny-inglese.html\">srebrny świecznik 5-ramienny Inglese</a> – ozdoba stołu na każdą rodzinną uroczystość.$1"
+ }
+]

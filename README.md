@@ -1,0 +1,20 @@
+# patery-blog
+
+Wpisy poradnikowe dla bloga https://www.patery.com.pl/blog/ (WordPress + FishPig).
+
+## Jak to działa
+
+1. Każdy wpis to katalog `wpisy/<slug>/` z dwoma plikami:
+   - `post.json` – tytuł, zajawka, kategoria, tagi, Yoast, zdjęcia (nazwa pliku, alt, podpis oraz `produkt` – link do produktu, który jest też w treści; zdjęcie bierze się z og:image tej strony – albo `src` – ścieżka z katalogu produktów Magento),
+   - `tresc.html` – treść wpisu; `{{IMG2}}`, `{{IMG3}}`, `{{IMG4}}` to miejsca na zdjęcia.
+2. Na serwerze bloga cron co godzinę uruchamia `blog-sync.sh` (kopia z `narzedzia/`, zainstalowana w `private_html`).
+3. Skrypt pobiera repozytorium i dla każdego nowego slugu:
+   - sprawdza, czy wszystkie linki zwracają 200 (jeśli nie – przerywa i zapisuje w logu),
+   - przerywa, jeśli którykolwiek produkt jest niedostępny (OutOfStock = 0 szt. w źródle „polski”),
+   - tworzy **szkic** (nigdy nie publikuje, nie zmienia istniejących wpisów),
+   - importuje zdjęcia z alt i podpisami, ustawia Yoast, kategorię i tagi.
+4. Właściciel sprawdza szkic w WordPressie i publikuje ręcznie.
+
+Log: `private_html/blog-sync.log`, stan: `private_html/blog-sync.state`.
+
+Zmiany w `narzedzia/` NIE działają na serwerze automatycznie – trzeba je ręcznie skopiować do `private_html`.

@@ -1,0 +1,82 @@
+[
+ {
+  "id": 873,
+  "old": " – na przykład <a href=\"https://www.patery.com.pl/zestaw-obiadowy-dla-12-osob-81-sztuccow-wz-angielski-posrebrzany.html\">zestaw obiadowy dla 12 osób (81 sztućców) w kasecie</a>. Pełny wybór znajdziesz",
+  "new": ". Pełny wybór znajdziesz"
+ },
+ {
+  "id": 873,
+  "old": "<li><strong>Patera na nóżce</strong> – idealna na pierniki, makowiec, sernik czy owoce. Wysoka <a href=\"https://www.patery.com.pl/hefra-patera-ko-1616.html\">patera Hefra</a> stanie się centralnym punktem stołu.</li>\n",
+  "new": ""
+ },
+ {
+  "id": 873,
+  "old": "<li><strong>Patera z uchwytami</strong> – wygodna do przenoszenia ciast z kuchni na stół, np. <a href=\"https://www.patery.com.pl/patera-z-uchwytami-ko-1617.html\">posrebrzana patera z uchwytami</a>.</li>\n",
+  "new": ""
+ },
+ {
+  "id": 873,
+  "old": " Komplet ułatwia zachowanie jednego stylu, np. <a href=\"https://www.patery.com.pl/zestaw-polmiskowy-do-mies-wz-francuski-posrebrzany.html\">zestaw półmiskowy we wzorze francuskim</a>.</li>",
+  "new": " Komplet ułatwia zachowanie jednego stylu.</li>"
+ },
+ {
+  "id": 873,
+  "old": ", na mniejszy <a href=\"https://www.patery.com.pl/hefra-swiecznik-posrebrzany-ko-0501.html\">posrebrzany świecznik 3-ramienny</a>,</li>",
+  "new": ".</li>"
+ },
+ {
+  "id": 873,
+  "old": "<li><strong>obrączkach do serwetek</strong> – <a href=\"https://www.patery.com.pl/serwetnik-ko-1502sx6.html\">srebrne obrączki do serwetek</a> nadają nakryciu elegancki, spójny wygląd,</li>\n",
+  "new": ""
+ },
+ {
+  "id": 873,
+  "old": "<li><strong>cukiernicy</strong> do kawy i deseru – np. <a href=\"https://www.patery.com.pl/cukiernica-posrebrzana-ksiestwo-warszawskie-ko-1603.html\">posrebrzana cukiernica Księstwo Warszawskie</a>,</li>\n",
+  "new": ""
+ },
+ {
+  "id": 873,
+  "old": "<li><strong>kieliszkach</strong> – <a href=\"https://www.patery.com.pl/komplet-kieliszkow-tzkkms01.html\">komplet kieliszków ze srebra 925</a> to świetny pomysł również na prezent pod choinkę.</li>\n",
+  "new": ""
+ },
+ {
+  "id": 880,
+  "old": "<h2>Srebrny prezent do 300 zł – drobne upominki</h2>\n<p>Nie trzeba wydawać fortuny, żeby podarować coś ze srebra. Małe dodatki stołowe świetnie sprawdzą się jako prezent dla gospodarzy świątecznej kolacji albo upominek dla osoby, która lubi elegancko nakryty stół:</p>\n<ul>\n<li><a href=\"https://www.patery.com.pl/lyzeczka-do-soli-wz-romanski-posrebrzany.html\">posrebrzana łyżeczka do soli we wzorze romańskim</a> – drobiazg, który robi wrażenie,</li>\n<li><a href=\"https://www.patery.com.pl/lyzeczka-do-soli-rapsodia-srebrny.html\">łyżeczka do soli Rapsodia</a> – z oksydowanym, dekoracyjnym trzonkiem,</li>\n<li><a href=\"https://www.patery.com.pl/hefra-solniczka-ko-1506.html\">solniczka Hefra</a> – klasyczny dodatek, który przyda się nie tylko od święta.</li>\n</ul>\n\n",
+  "new": ""
+ },
+ {
+  "id": 880,
+  "old": "<p>Dla miłośników kawy i deserów dobrym wyborem będzie <a href=\"https://www.patery.com.pl/cukiernica-posrebrzana-ksiestwo-warszawskie-ko-1603.html\">posrebrzana cukiernica Księstwo Warszawskie</a>, a dla tych, którzy lubią wznosić toasty – <a href=\"https://www.patery.com.pl/komplet-kieliszkow-tzkkms01.html\">komplet kieliszków ze srebra 925</a>.</p>\n",
+  "new": ""
+ },
+ {
+  "id": 880,
+  "old": "<h2>Prezent na całe życie – komplety sztućców i srebro stołowe</h2>",
+  "new": "<h2>Prezent na całe życie – srebro stołowe</h2>"
+ },
+ {
+  "id": 880,
+  "old": " postaw na komplet sztućców. <a href=\"https://www.patery.com.pl/zestaw-obiadowy-dla-6-osob-24-sztucce-wz-angielski-posrebrzany.html\">Posrebrzany zestaw obiadowy dla 6 osób (24 sztućce) we wzorze angielskim</a> to klasyka, która będzie używana przy każdej rodzinnej uroczystości. Do kompletu można dobrać <a href=\"https://www.patery.com.pl/hefra-patera-ko-1616.html\">paterę Hefra na nóżce</a> albo <a href=\"https://www.patery.com.pl/swiecznik-5-ramienny-inglese.html\">srebrny świecznik 5-ramienny Inglese</a>.</p>",
+  "new": " postaw na srebro stołowe. Efektownym wyborem będzie <a href=\"https://www.patery.com.pl/swiecznik-5-ramienny-inglese.html\">srebrny świecznik 5-ramienny Inglese</a> – ozdoba stołu na każdą rodzinną uroczystość.</p>"
+ },
+ {
+  "id": 873,
+  "regex": "#<figure[^>]*>(?:(?!</figure>).)*?srebrna\\-patera\\-na\\-ciasto\\-wigilia(?:(?!</figure>).)*?</figure>\\s*#s",
+  "new": ""
+ },
+ {
+  "id": 873,
+  "regex": "#<figure[^>]*>(?:(?!</figure>).)*?zestaw\\-polmiskow\\-posrebrzanych(?:(?!</figure>).)*?</figure>\\s*#s",
+  "new": ""
+ },
+ {
+  "id": 873,
+  "regex": "#<figure[^>]*>(?:(?!</figure>).)*?posrebrzana\\-cukiernica\\-ksiestwo(?:(?!</figure>).)*?</figure>\\s*#s",
+  "new": ""
+ },
+ {
+  "id": 880,
+  "regex": "#<figure[^>]*>(?:(?!</figure>).)*?posrebrzany\\-zestaw\\-obiadowy\\-24(?:(?!</figure>).)*?</figure>\\s*#s",
+  "new": ""
+ }
+]
