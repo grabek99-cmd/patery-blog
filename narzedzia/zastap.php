@@ -53,5 +53,6 @@ foreach ($lista as $z) {
         }
     }
     if (!empty($z['tags'])) { wp_set_post_tags($id, $z['tags'], false); }
+    if (!empty($z['thumbnail'])) { set_post_thumbnail($id, (int)$z['thumbnail']); }
     echo "wpis $id: OK" . (isset($tresci[$id]) ? ' (nowa tresc)' : '') . (!empty($z['status']) ? " (status: {$z['status']})" : '') . "\n";
 }
