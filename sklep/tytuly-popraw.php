@@ -38,6 +38,7 @@ $czysc = function ($t) use ($porzadek) {
     $t = $porzadek($t);
     $t = preg_replace('/(sklep\s+)?(jubilerski\s+)?(renata\s+)?(pozna[nń]\s*)?[,.\-–|]?\s*(https?:\/\/)?(www\.)?patery\.com\.pl\/?/iu', ' ', $t);
     $t = preg_replace('/[.,]?\s*wyroby\s+srebrne\s+w[lł]oskie\.?/iu', '.', $t);
+    $t = preg_replace('/[\s,.\-–|]+sklep(\s+\S+){0,2}\s+pozna[nń]\s*$/iu', '', $t);
     $t = preg_replace('/[\s,.\-–|]+(sklep\s+)?(jubilerski\s+)?(renata\s+)?pozna[nń]\s*$/iu', '', $t);
     $t = preg_replace('/[.,\-–]?\s*opakowani[ea]\s+(tekturowe|kartonowe)\.?/iu', '.', $t);
     $t = preg_replace('/[.,]?\s*polskie\s+wyroby\s+ze\s+srebra\.?/iu', '.', $t);
