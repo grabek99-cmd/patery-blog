@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!-- FishPig (tryb External) czyta dane bazy WordPressa tylko z ustawien ogolnych.
+     Ta preferencja kaze czytac je z ustawien widoku sklepu - dzieki temu widok "en" moze miec osobny WordPress. -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="FishPig\WordPress\App\Integration\Mode\External\Config"
+                type="Patery\FishPigStoreDb\Model\ExternalConfig"/>
+</config>
