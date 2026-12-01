@@ -49,3 +49,4 @@ Fraza kluczowa w **identycznej formie** (bez odmiany) musi być w:
 7. ALT co najmniej jednego zdjęcia.
 Do tego: ≥ 1 link wychodzący (z listy źródeł), linki wewnętrzne, brak <h1> w treści.
 Zmiana frazy kluczowej = sprawdzić i poprawić WSZYSTKIE powyższe miejsca naraz.
+- Filmy z kanału YouTube @paterycompl: wstawiać narzędziem `narzedzia/film.php` jako miniaturę z linkiem (FishPig usuwa <iframe>). Gdy pasuje temat – 1 film na wpis.
