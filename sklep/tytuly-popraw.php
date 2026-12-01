@@ -3,7 +3,8 @@
 // Uruchamiane w public_html sklepu: php ../private_html/tytuly-popraw.php [tak | cofnij PLIK_KOPII]
 // Bez "tak": tylko podglad. Z "tak": kopia starych wartosci (JSON), potem zapis.
 // Zasady: 1) usun dopiski sklepu (Patery.com.pl, Poznan, "Wyroby srebrne wloskie"), popraw spacje i kropki;
-// 2) gdy dalej >60 - nazwa produktu (jesli 30-60 zn); 3) gdy dalej >60 - skroc po calych slowach do 60;
+// 2) gdy dalej >60: producent Hefra z poczatku na koniec, bez wagi na koncu; NIGDY ciecie w polowie ani zamiana na nazwe;
+// 3) nie zapisuje, gdy nowy tytul bylby taki sam jak innego produktu;
 // 4) za krotkie (<30) - dopisz producenta.
 $e = include getcwd() . '/app/etc/env.php'; $d = $e['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $d['host'] . ';dbname=' . $d['dbname'] . ';charset=utf8mb4', $d['username'], $d['password']);
@@ -38,6 +39,10 @@ $czysc = function ($t) use ($porzadek) {
     $t = preg_replace('/(sklep\s+)?(jubilerski\s+)?(renata\s+)?(pozna[nń]\s*)?[,.\-–|]?\s*(https?:\/\/)?(www\.)?patery\.com\.pl\/?/iu', ' ', $t);
     $t = preg_replace('/[.,]?\s*wyroby\s+srebrne\s+w[lł]oskie\.?/iu', '.', $t);
     $t = preg_replace('/[\s,.\-–|]+(sklep\s+)?(jubilerski\s+)?(renata\s+)?pozna[nń]\s*$/iu', '', $t);
+    $t = preg_replace('/[.,\-–]?\s*opakowani[ea]\s+(tekturowe|kartonowe)\.?/iu', '.', $t);
+    $t = preg_replace('/[.,]?\s*polskie\s+wyroby\s+ze\s+srebra\.?/iu', '.', $t);
+    // "Hefra Zestaw ... Hefra" - producent dwa razy: zostaw ten na koncu
+    if (preg_match('/^(hefra)\s+(.*\bhefra\b.*)$/iu', $t, $m)) { $t = $m[2]; }
     $t = $porzadek($t);
     return rtrim($t, ' .');
 };
@@ -56,7 +61,9 @@ $tnij = function ($t, $max) use ($len) {
     }
     return rtrim($s, " \t-–|,;:.(");
 };
-$wyniki = []; $sposob = ['czyszczenie' => 0, 'nazwa' => 0, 'skrocenie' => 0, 'producent (krotki)' => 0, 'bez zmian' => 0];
+$kolizje = 0; $zajete = [];
+foreach ($tyt as $i => $v) { if ((int)($st[$i][0] ?? 1) == 1 && (int)($vis[$i][0] ?? 4) != 1) { $zajete[mb_strtolower(trim((string)$v[0]))] = $i; } }
+$pozostal = 0; $wyniki = []; $sposob = ['czyszczenie' => 0, 'producent (krotki)' => 0, 'bez zmian' => 0];
 foreach ($sku as $id => $s) {
     if ((int)($st[$id][0] ?? 1) != 1 || (int)($vis[$id][0] ?? 4) == 1 || !isset($tyt[$id])) { continue; }
     [$stary, $store] = $tyt[$id]; $stary = (string)$stary; $n0 = $len(trim($stary));
@@ -69,15 +76,20 @@ foreach ($sku as $id => $s) {
         if ($pr !== '' && mb_stripos($t, $pr) === false && $len("$t – $pr") <= $MAX) { $t = "$t – $pr"; $how = 'producent (krotki)'; } else { $how = 'bez zmian'; }
     } else {
         $t = $czysc($stary); $how = 'czyszczenie';
-        if ($len($t) > $MAX) { $nz = $czysc($nazwa); if ($len($nz) >= $MIN && $len($nz) <= $MAX) { $t = $nz; $how = 'nazwa'; } }
-        if ($len($t) > $MAX) { $t = $tnij($t, $MAX); $how = 'skrocenie'; }
-        if ($len($t) < $MIN) { $t = $tnij($czysc($nazwa), $MAX); $how = 'nazwa'; }
+        // tylko lagodne skroty (bez slowa "Hefra" na poczatku -> na koniec), nigdy ciecie w polowie
+        if ($len($t) > $MAX && preg_match('/^hefra\s+(.+)$/iu', $t, $m) && $len($m[1] . ' – Hefra') <= $MAX) { $t = $m[1] . ' – Hefra'; }
+        if ($len($t) > $MAX) { $t2 = preg_replace('/[\s,\-–]+\d+([.,]\d+)?\s*(gram|gr|g)\.?$/iu', '', $t); if ($len($t2) <= $MAX && $len($t2) >= $MIN) { $t = $t2; } }
+        if ($len($t) > $MAX) { $pozostal++; }
     }
     if ($t === trim($stary) || $t === '') { $sposob['bez zmian']++; continue; }
+    $klucz = mb_strtolower($t);
+    if (isset($zajete[$klucz]) && $zajete[$klucz] != $id) { $sposob['bez zmian']++; $kolizje++; continue; }
+    $zajete[$klucz] = $id;
     $sposob[$how]++;
     $wyniki[] = ['id' => $id, 'store' => $store, 'sku' => $s, 'stary' => $stary, 'nowy' => $t, 'jak' => $how];
 }
 $dl = array_map(function ($w) use ($len) { return $len($w['nowy']); }, $wyniki);
+echo "Po zmianie dalej >$MAX zn: $pozostal (bez ciecia w polowie). Pominiete, bo powstalby powtorzony tytul: $kolizje\n";
 echo "Do zmiany: " . count($wyniki) . " " . json_encode($sposob, JSON_UNESCAPED_UNICODE) . "\n";
 if ($dl) { echo "Nowa dlugosc: min " . min($dl) . ", max " . max($dl) . ", srednio " . round(array_sum($dl) / count($dl)) . "\n"; }
 $grupy = [];
@@ -85,7 +97,7 @@ foreach ($wyniki as $w) { $grupy[$w['jak']][] = $w; }
 mt_srand(7);
 foreach ($grupy as $jak => $l) {
     echo "\n== $jak (" . count($l) . ") ==\n";
-    $ile = $jak === 'skrocenie' ? 10 : 6;
+    $ile = 14;
     $los = count($l) > $ile ? array_rand($l, $ile) : array_keys($l);
     foreach ((array)$los as $i) { $w = $l[$i]; echo "{$w['sku']}\n  bylo (" . $len(trim($w['stary'])) . "): " . trim($w['stary']) . "\n  bedzie (" . $len($w['nowy']) . "): {$w['nowy']}\n"; }
 }
