@@ -51,3 +51,4 @@ Do tego: ≥ 1 link wychodzący (z listy źródeł), linki wewnętrzne, brak <h1
 Zmiana frazy kluczowej = sprawdzić i poprawić WSZYSTKIE powyższe miejsca naraz.
 - Filmy z kanału YouTube @paterycompl: wstawiać narzędziem `narzedzia/film.php` jako miniaturę z linkiem (FishPig usuwa <iframe>). Gdy pasuje temat – 1 film na wpis.
 - WAŻNE: sklep (FishPig) wyświetla gotową treść z pola `_post_content_rendered`. Po zmianie zapisanej bezpośrednio w bazie trzeba ją odświeżyć (`narzedzia/odswiez.php`; film.php, h1-na-h2.php i alt-obrazkow.php robią to już same).
+- KAŻDY nowy wpis: dobrać pasujący film z `filmy-youtube.csv` (kanał @paterycompl) i dodać w post.json `"film": {"video": "ID", "tytul": "..."}` (miniatura z linkiem w miejscu `{{FILM}}` w tresc.html albo przed drugim H2). Po publikacji podać właścicielowi link do wpisu do dopisania w 1. linii opisu filmu na YouTube.

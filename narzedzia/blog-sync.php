@@ -85,6 +85,16 @@ foreach (glob("$repo/wpisy/*/post.json") as $jf) {
              . '<figcaption class="wp-caption-text">' . esc_html($img['caption']) . '</figcaption></figure>';
         $c = str_replace('{{' . $k . '}}', $fig, $c);
     }
+    // film z kanalu YouTube: "film": {"video": "ID", "tytul": "..."} - miniatura z linkiem w miejscu {{FILM}} albo przed drugim H2
+    if (!empty($j['film']['video'])) {
+        $v = preg_replace('/[^A-Za-z0-9_-]/', '', $j['film']['video']); $ft = $j['film']['tytul'] ?? '';
+        $fig = '<figure class="wp-caption aligncenter film-youtube" style="max-width:640px;margin:1.5em auto;"><a href="https://www.youtube.com/watch?v=' . $v . '" target="_blank" rel="noopener" title="Obejrzyj film na YouTube: ' . esc_attr($ft) . '">'
+             . '<img src="https://i.ytimg.com/vi/' . $v . '/hqdefault.jpg" alt="Film: ' . esc_attr($ft) . '" width="480" height="360" loading="lazy" style="width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;" /></a>'
+             . '<figcaption class="wp-caption-text">▶ <a href="https://www.youtube.com/watch?v=' . $v . '" target="_blank" rel="noopener">Obejrzyj film: ' . esc_html($ft) . '</a></figcaption></figure>';
+        if (strpos($c, '{{FILM}}') !== false) { $c = str_replace('{{FILM}}', $fig, $c); }
+        else { preg_match_all('/<h2[\s>]/i', $c, $hm, PREG_OFFSET_CAPTURE); $pz = count($hm[0]) >= 2 ? $hm[0][1][1] : strlen($c); $c = substr($c, 0, $pz) . $fig . "\n\n" . substr($c, $pz); }
+    }
+    $c = str_replace('{{FILM}}', '', $c);
     wp_update_post(['ID' => $pid, 'post_content' => $c]);
 
     // 4. Yoast
