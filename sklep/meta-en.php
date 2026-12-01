@@ -21,13 +21,13 @@ $meta = $p->query("SELECT entity_id, value FROM catalog_product_entity_varchar W
 $prod = $aMan ? $p->query("SELECT i.entity_id, v.value FROM catalog_product_entity_int i JOIN eav_attribute_option_value v ON v.option_id=i.value AND v.store_id=0 WHERE i.attribute_id=$aMan AND i.store_id=0")->fetchAll(PDO::FETCH_KEY_PAIR) : [];
 $wszystkie = (int)$p->query('SELECT COUNT(*) FROM catalog_product_entity')->fetchColumn();
 $grupy = [
-  'devotional'    => ['/holy|christ|jesus|mary|madonna|angel|saint|cross|crucifix|icon|motherhood|religious|devotional|guardian/u', ['A meaningful keepsake and gift for christening, communion and family occasions.', 'A meaningful family keepsake.']],
+  'devotional'    => ['/holy|christ|jesus|mary|madonna|angel|saint|cross|crucifix|icon|motherhood|religious|devotional|guardian|pope|john paul|jan pawe|papie|virgin|communion|madonn/u', ['A meaningful keepsake and gift for christening, communion and family occasions.', 'A meaningful family keepsake.']],
   'silver-plated' => ['/plated|silverplate/u', ['Silver-plated tableware – elegant for everyday use and special occasions.', 'Elegant silver-plated tableware.']],
   'frame'         => ['/frame/u', ['Silver photo frame – a personal gift and keepsake for years.', 'Silver photo frame – a keepsake.']],
   'kids'          => ['/child|baby|kid|christen|baptism|rattle/u', ['Silver gift for a child – for christening, first birthday and birthdays.', 'Silver gift for a child.']],
   'silver-925'    => ['/silver|925|sterling/u', ['925 sterling silver – durable, elegant and timeless, a gift for generations.', '925 sterling silver for generations.']],
   'steel'         => ['/steel|stainless/u', ['Stainless steel cutlery and accessories – durable and elegant for everyday use.', 'Durable stainless steel.']],
-  'other'         => ['/.*/u', ['Elegant tableware and table accessories from a Polish jewellery shop.', 'Elegant tableware.']],
+  'other'         => ['/.*/u', ['Elegant gifts and home accessories from a Polish jewellery shop.', 'An elegant gift.']],
 ];
 $cta = [' Order at Patery.com.pl.', ' Shop at Patery.com.pl.', ''];
 $wynik = []; $ile = []; $prz = []; $brakEn = 0; $dobre = 0;
