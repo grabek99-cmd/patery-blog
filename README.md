@@ -33,3 +33,6 @@ Zmiany w `narzedzia/` NIE działają na serwerze automatycznie – trzeba je rę
 - Nigdy: sklepy konkurencji, Allegro, porównywarki, fora, katalogi linków, farmy treści, prywatne blogi.
 - Więcej fraz pokrewnych i synonimów frazy kluczowej (odmiany, np. „wzorze Inglese”, „sztućce Inglese”, „srebro Inglese”, „włoskie srebrne sztućce”).
 - Wymieniać producenta **Zaramella Argenti** (włoska manufaktura srebra) przy jego wyrobach – kilka razy w treści, w tym w nagłówku lub opisie, gdy pasuje (polecenie właściciela, od 1.12.2026).
+- Adres (slug) musi zawierać frazę kluczową w tej samej formie co w Yoast (Yoast nie rozpoznaje odmiany).
+- Bez <h1> w treści – tytuł wpisu jest już H1. Każdy <img> z opisem ALT.
+- Przed zmianą istniejącego wpisu skryptem: wpis musi być zamknięty w edytorze (inaczej edytor nadpisze zmiany).
