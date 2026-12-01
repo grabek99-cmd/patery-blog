@@ -8,7 +8,14 @@ list($plik, $kopie) = $args;
 $lista = json_decode(file_get_contents($plik), true);
 if (!$lista) { echo "BLAD: nie moge odczytac $plik\n"; return; }
 $wg = [];
-foreach ($lista as $z) { $wg[(int)$z['id']][] = $z; }
+foreach ($lista as $z) {
+    if (empty($z['id']) && !empty($z['slug'])) {
+        $f = get_posts(['name' => $z['slug'], 'post_type' => 'post', 'post_status' => ['publish', 'draft', 'pending', 'future', 'private'], 'numberposts' => 1, 'fields' => 'ids']);
+        if (!$f) { echo "brak wpisu o adresie {$z['slug']}\n"; continue; }
+        $z['id'] = $f[0];
+    }
+    $wg[(int)$z['id']][] = $z;
+}
 foreach ($wg as $id => $zmiany) {
     $post = get_post($id);
     if (!$post) { echo "wpis $id: NIE ISTNIEJE\n"; continue; }
