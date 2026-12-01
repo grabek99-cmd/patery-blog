@@ -31,3 +31,5 @@ Zmiany w `narzedzia/` NIE działają na serwerze automatycznie – trzeba je rę
   - wilanow-palac.pl, mnw.art.pl, zamek-krolewski.pl (historia, sreber, stół),
   - oficjalna strona producenta sprzedawanych wyrobów (np. Zaramella Argenti).
 - Nigdy: sklepy konkurencji, Allegro, porównywarki, fora, katalogi linków, farmy treści, prywatne blogi.
+- Więcej fraz pokrewnych i synonimów frazy kluczowej (odmiany, np. „wzorze Inglese”, „sztućce Inglese”, „srebro Inglese”, „włoskie srebrne sztućce”).
+- Wymieniać producenta **Zaramella Argenti** (włoska manufaktura srebra) przy jego wyrobach – kilka razy w treści, w tym w nagłówku lub opisie, gdy pasuje (polecenie właściciela, od 1.12.2026).
