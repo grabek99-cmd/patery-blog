@@ -1,0 +1,7 @@
+[
+ {
+  "id": 399,
+  "old": "loading=\"lazy\" style=\"width:100%;height:auto;display:block;\"",
+  "new": "loading=\"lazy\" style=\"width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;\""
+ }
+]

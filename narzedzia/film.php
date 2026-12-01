@@ -21,7 +21,7 @@ foreach ($lista as $z) {
     $t = esc_attr($z['tytul']);
     $f = "\n<figure class=\"wp-caption aligncenter film-youtube\" style=\"max-width:640px;margin:1.5em auto;\">"
        . "<a href=\"https://www.youtube.com/watch?v=$v\" target=\"_blank\" rel=\"noopener\" title=\"Obejrzyj film na YouTube: $t\">"
-       . "<img src=\"https://i.ytimg.com/vi/$v/hqdefault.jpg\" alt=\"Film: $t\" width=\"480\" height=\"360\" loading=\"lazy\" style=\"width:100%;height:auto;display:block;\" /></a>"
+       . "<img src=\"https://i.ytimg.com/vi/$v/hqdefault.jpg\" alt=\"Film: $t\" width=\"480\" height=\"360\" loading=\"lazy\" style=\"width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;\" /></a>"
        . "<figcaption class=\"wp-caption-text\">▶ <a href=\"https://www.youtube.com/watch?v=$v\" target=\"_blank\" rel=\"noopener\">Obejrzyj film: " . esc_html($z['tytul']) . "</a></figcaption></figure>\n\n";
     if (!empty($z['przed'])) {
         $poz = strpos($c, $z['przed']);
