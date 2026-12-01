@@ -1,10 +1,14 @@
 <?php
-// blog-sync.php - uruchamiane przez: wp eval-file blog-sync.php REPO LOG STATE
+// blog-sync.php - uruchamiane przez: wp eval-file blog-sync.php REPO LOG STATE [KATALOG=wpisy] [JEZYK=pl]
+// KATALOG=wpisy-en JEZYK=en - angielski blog (patery.com.pl/en/blog): kategoria po nazwie, zdjecia z adresu ("url"),
+// linki do /en/blog/ nie blokuja szkicu (tlumaczenia moga jeszcze nie byc opublikowane), podpis filmu po angielsku.
 // Dla kazdego katalogu wpisy/<slug>/ (post.json + tresc.html) tworzy SZKIC w WordPressie.
 // Nigdy nie publikuje, nie zmienia ani nie usuwa istniejacych wpisow.
 if (!defined('ABSPATH')) { exit(1); }
 // eval-file wykonuje kod wewnatrz metody, wiec zmienne trzymamy jawnie w $GLOBALS
 list($repo, $logf, $statef) = $args;
+$GLOBALS['bs_kat'] = preg_replace('/[^a-z0-9-]/', '', $args[3] ?? 'wpisy') ?: 'wpisy';
+$GLOBALS['bs_en'] = ($args[4] ?? 'pl') === 'en';
 $GLOBALS['bs_log'] = $logf; $GLOBALS['bs_statef'] = $statef;
 function lg($t) { file_put_contents($GLOBALS['bs_log'], date('Y-m-d H:i:s') . " $t\n", FILE_APPEND); echo "$t\n"; }
 require_once ABSPATH . 'wp-admin/includes/media.php';
@@ -22,7 +26,9 @@ function zapisz_stan($slug, $hash, $status) {
 }
 // Zdjecie: albo "src" (sciezka z katalogu produktow), albo "produkt" (link do produktu - bierzemy og:image ze strony)
 function zdjecie($M, $img, $pid) {
-    if (!empty($img['produkt'])) {
+    if (!empty($img['url'])) {
+        $url = $img['url'];
+    } elseif (!empty($img['produkt'])) {
         $og = $GLOBALS['bs_og'][$img['produkt']] ?? '';
         if (!$og) { return new WP_Error('og', 'brak og:image na ' . $img['produkt']); }
         $url = preg_replace('#/media/catalog/product/cache/[0-9a-f]+/#', '/media/catalog/product/', $og);
@@ -38,7 +44,7 @@ function zdjecie($M, $img, $pid) {
     return $aid;
 }
 
-foreach (glob("$repo/wpisy/*/post.json") as $jf) {
+foreach (glob($repo . '/' . $GLOBALS['bs_kat'] . '/*/post.json') as $jf) {
     $dir = dirname($jf);
     $j = json_decode(file_get_contents($jf), true);
     $html = @file_get_contents("$dir/tresc.html");
@@ -56,7 +62,10 @@ foreach (glob("$repo/wpisy/*/post.json") as $jf) {
     foreach (array_unique($m[1]) as $u) {
         $r = wp_remote_get($u, ['redirection' => 0, 'timeout' => 20, 'user-agent' => 'Mozilla/5.0']);
         $c = is_wp_error($r) ? 0 : wp_remote_retrieve_response_code($r);
-        if ($c != 200) { $zle[] = "$c $u"; continue; }
+        if ($c != 200) {
+            if ($GLOBALS['bs_en'] && strpos($u, '/en/blog/') !== false) { $uwagi[] = "$c $u"; continue; }
+            $zle[] = "$c $u"; continue;
+        }
         if (strpos($u, 'https://www.patery.com.pl/') === 0 && strpos($u, '/blog/') === false) {
             $b = wp_remote_retrieve_body($r);
             if (preg_match('/property="og:image" content="([^"]+)"/', $b, $o) || preg_match('/og:image" content="([^"]+)"/', $b, $o)) { $GLOBALS['bs_og'][$u] = $o[1]; }
@@ -65,6 +74,12 @@ foreach (glob("$repo/wpisy/*/post.json") as $jf) {
     }
     if ($zle) { zapisz_stan($slug, $hash, 'zle-linki'); lg("$slug: PRZERWANE, popraw: " . implode(', ', $zle)); continue; }
 
+    if ($uwagi) { lg("$slug: uwaga - linki do wpisow EN jeszcze nieopublikowanych: " . implode(', ', $uwagi)); }
+    // kategoria po nazwie (blog EN) - tworzona, jesli jej nie ma
+    if (!empty($j['kategoria'])) {
+        $t = term_exists($j['kategoria'], 'category') ?: wp_insert_term($j['kategoria'], 'category');
+        $j['category'] = is_wp_error($t) ? 1 : (int)$t['term_id'];
+    }
     // 2. szkic
     $pid = wp_insert_post([
         'post_type' => 'post', 'post_status' => 'draft', 'post_name' => $slug,
@@ -73,12 +88,13 @@ foreach (glob("$repo/wpisy/*/post.json") as $jf) {
     ], true);
     if (is_wp_error($pid)) { zapisz_stan($slug, $hash, 'blad'); lg("$slug: BLAD tworzenia: " . $pid->get_error_message()); continue; }
     zapisz_stan($slug, $hash, 'ok');
+    if (!empty($j['pl_url'])) { update_post_meta($pid, '_patery_pl_url', esc_url_raw($j['pl_url'])); }
 
     // 3. zdjecia
-    $f = zdjecie($M, $j['featured'], $pid);
+    $f = !empty($j['featured']) ? zdjecie($M, $j['featured'], $pid) : new WP_Error('brak', 'brak zdjecia glownego w post.json');
     if (is_wp_error($f)) { lg("$slug: BLAD zdjecia glownego: " . $f->get_error_message()); } else { set_post_thumbnail($pid, $f); }
     $c = get_post($pid)->post_content;
-    foreach ($j['images'] as $k => $img) {
+    foreach (($j['images'] ?? []) as $k => $img) {
         $a = zdjecie($M, $img, $pid);
         if (is_wp_error($a)) { lg("$slug: BLAD zdjecia $k: " . $a->get_error_message()); $c = str_replace('{{' . $k . '}}', '', $c); continue; }
         $fig = '<figure class="wp-caption aligncenter">' . wp_get_attachment_image($a, 'large', false, ['loading' => 'lazy'])
@@ -88,9 +104,11 @@ foreach (glob("$repo/wpisy/*/post.json") as $jf) {
     // film z kanalu YouTube: "film": {"video": "ID", "tytul": "..."} - miniatura z linkiem w miejscu {{FILM}} albo przed drugim H2
     if (!empty($j['film']['video'])) {
         $v = preg_replace('/[^A-Za-z0-9_-]/', '', $j['film']['video']); $ft = $j['film']['tytul'] ?? '';
-        $fig = '<figure class="wp-caption aligncenter film-youtube" style="max-width:640px;margin:1.5em auto;"><a href="https://www.youtube.com/watch?v=' . $v . '" target="_blank" rel="noopener" title="Obejrzyj film na YouTube: ' . esc_attr($ft) . '">'
+        $t1 = $GLOBALS['bs_en'] ? 'Watch on YouTube: ' : 'Obejrzyj film na YouTube: ';
+        $t2 = $GLOBALS['bs_en'] ? 'Watch the video (in Polish): ' : 'Obejrzyj film: ';
+        $fig = '<figure class="wp-caption aligncenter film-youtube" style="max-width:640px;margin:1.5em auto;"><a href="https://www.youtube.com/watch?v=' . $v . '" target="_blank" rel="noopener" title="' . $t1 . esc_attr($ft) . '">'
              . '<img src="https://i.ytimg.com/vi/' . $v . '/hqdefault.jpg" alt="Film: ' . esc_attr($ft) . '" width="480" height="360" loading="lazy" style="width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;" /></a>'
-             . '<figcaption class="wp-caption-text">▶ <a href="https://www.youtube.com/watch?v=' . $v . '" target="_blank" rel="noopener">Obejrzyj film: ' . esc_html($ft) . '</a></figcaption></figure>';
+             . '<figcaption class="wp-caption-text">▶ <a href="https://www.youtube.com/watch?v=' . $v . '" target="_blank" rel="noopener">' . $t2 . esc_html($ft) . '</a></figcaption></figure>';
         if (strpos($c, '{{FILM}}') !== false) { $c = str_replace('{{FILM}}', $fig, $c); }
         else { preg_match_all('/<h2[\s>]/i', $c, $hm, PREG_OFFSET_CAPTURE); $pz = count($hm[0]) >= 2 ? $hm[0][1][1] : strlen($c); $c = substr($c, 0, $pz) . $fig . "\n\n" . substr($c, $pz); }
     }
@@ -102,5 +120,5 @@ foreach (glob("$repo/wpisy/*/post.json") as $jf) {
     update_post_meta($pid, '_yoast_wpseo_title', $j['yoast']['title']);
     update_post_meta($pid, '_yoast_wpseo_metadesc', $j['yoast']['metadesc']);
 
-    lg("$slug: GOTOWY SZKIC ID $pid - https://wp.patery.com.pl/wp-admin/post.php?post=$pid&action=edit");
+    lg("$slug: GOTOWY SZKIC ID $pid - " . admin_url("post.php?post=$pid&action=edit"));
 }

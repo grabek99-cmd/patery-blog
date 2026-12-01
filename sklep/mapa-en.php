@@ -27,5 +27,5 @@ foreach ($sciezki as $s) {
     $wynik[$s] = ['en' => $en, 'stan' => $stan];
     echo str_pad($s, 70) . ' -> ' . ($en ?: 'BRAK') . "  [$stan]\n";
 }
-file_put_contents(dirname(__DIR__) . '/private_html/mapa-en.json', json_encode($wynik, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+file_put_contents(dirname(__DIR__) . '/private_html/' . basename($argv[1], '.txt') . '-mapa.json', json_encode($wynik, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
 echo "\nAdresow: " . count($wynik) . " | bez wersji EN: $brak | produkty z 0 szt w polski: $zero\n";

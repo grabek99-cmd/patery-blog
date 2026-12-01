@@ -1,5 +1,5 @@
 #!/bin/bash
-# blog-sync.sh - pobiera nowe wpisy z GitHub (grabek99-cmd/patery-blog) i tworzy z nich SZKICE.
+# blog-sync.sh [KATALOG] [JEZYK] - pobiera nowe wpisy z GitHub (grabek99-cmd/patery-blog) i tworzy z nich SZKICE.
 # Uruchamiany co godzine z crona aplikacji blogpatery (panel Cloudways).
 # katalog domowy aplikacji = katalog nad private_html, w ktorym lezy ten skrypt
 B=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
@@ -14,4 +14,6 @@ if [ ! -d "$R/.git" ]; then
 else
   "$GIT" -C "$R" fetch -q --depth 1 origin main && "$GIT" -C "$R" reset -q --hard origin/main || { echo "$(date '+%F %T') BLAD git fetch" >> "$L"; exit 1; }
 fi
-"$WP" eval-file "$B/private_html/blog-sync.php" "$R" "$L" "$B/private_html/blog-sync.state"
+K=${1:-wpisy}; J=${2:-pl}
+S=$B/private_html/blog-sync.state; [ "$K" != wpisy ] && S=$B/private_html/blog-sync-$K.state
+"$WP" eval-file "$B/private_html/blog-sync.php" "$R" "$L" "$S" "$K" "$J"
