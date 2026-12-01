@@ -18,3 +18,16 @@ Wpisy poradnikowe dla bloga https://www.patery.com.pl/blog/ (WordPress + FishPig
 Log: `private_html/blog-sync.log`, stan: `private_html/blog-sync.state`.
 
 Zmiany w `narzedzia/` NIE działają na serwerze automatycznie – trzeba je ręcznie skopiować do `private_html`.
+
+## Zasady treści (ustalone z właścicielem)
+
+- Produkty: linkujemy i opisujemy **tylko produkty z ilością ≥ 1 w źródle „polski”** (Sklep Polski). Żadnych zamienników.
+- Fraza kluczowa w 30–75% nagłówków H2/H3 (dokładna forma, jak w Yoast).
+- 1–2 linki zewnętrzne na wpis, **rotacyjnie** z listy, tam gdzie coś wyjaśniają (target="_blank" rel="noopener"):
+  - gum.gov.pl (urzędy probiercze, próby, cechy),
+  - isap.sejm.gov.pl (Prawo probiercze),
+  - pl.wikipedia.org / en.wikipedia.org,
+  - encyklopedia.pwn.pl,
+  - wilanow-palac.pl, mnw.art.pl, zamek-krolewski.pl (historia, sreber, stół),
+  - oficjalna strona producenta sprzedawanych wyrobów (np. Zaramella Argenti).
+- Nigdy: sklepy konkurencji, Allegro, porównywarki, fora, katalogi linków, farmy treści, prywatne blogi.
