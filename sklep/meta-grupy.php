@@ -19,6 +19,7 @@ if (($argv[2] ?? '') === 'cofnij') {
 $nazwy = $p->query("SELECT entity_id, value FROM catalog_product_entity_varchar WHERE attribute_id=$aName AND store_id=0 AND entity_id IN ($in)")->fetchAll(PDO::FETCH_KEY_PAIR);
 $prod = $aMan ? $p->query("SELECT i.entity_id, v.value FROM catalog_product_entity_int i JOIN eav_attribute_option_value v ON v.option_id=i.value AND v.store_id=0 WHERE i.attribute_id=$aMan AND i.store_id=0 AND i.entity_id IN ($in)")->fetchAll(PDO::FETCH_KEY_PAIR) : [];
 $grupy = [
+  'pamiatki'    => ['/święt|swiet|matk|jezus|chrystus|maryj|rodzin|anioł|aniol|krzyż|krzyz|ikon|madonn|macierzy|religij|dewocj/u', ['Pamiątka i prezent na chrzest, komunię i ważne rodzinne chwile – piękna na lata.', 'Piękna pamiątka rodzinna.']],
   'posrebrzane' => ['/posrebrzan/u', ['Posrebrzany wyrób stołowy – elegancja na co dzień i od święta.', 'Elegancka posrebrzana zastawa.']],
   'ramki'       => ['/ramk/u', ['Srebrna ramka na zdjęcie – osobisty prezent i pamiątka na lata.', 'Srebrna ramka – pamiątka na lata.']],
   'dzieci'      => ['/dziec|kubek|chrz|grzechot/u', ['Srebrny prezent dla dziecka na chrzest, roczek i urodziny – pamiątka na lata.', 'Srebrny prezent dla dziecka.']],
@@ -32,6 +33,8 @@ foreach ($nazwy as $id => $nz) {
     $nz = trim(preg_replace('/\s+/u', ' ', $nz)); $l = mb_strtolower($nz);
     foreach ($grupy as $g => $def) { if (preg_match($def[0], $l)) { break; } }
     $pr = trim($prod[$id] ?? '');
+    // Leader Argenti: nie wszystkie wyroby sa ze srebra 925 - neutralne zdanie
+    if (stripos($pr, 'leader') !== false && in_array($g, ['srebro925', 'pozostale'], true)) { $g = 'leader'; $def = [null, ['Elegancka srebrna pamiątka i prezent na lata.', 'Elegancka pamiątka na lata.']]; }
     $glowa = rtrim($nz, '. ') . (($pr !== '' && mb_stripos($nz, explode(' ', $pr)[0]) === false) ? " – $pr" : '') . '.';
     $op = '';
     foreach ($def[1] as $zd) { foreach ($zacheta as $z) { $t = "$glowa $zd$z"; if (mb_strlen($t) <= 160) { $op = $t; break 2; } } }

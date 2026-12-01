@@ -21,6 +21,7 @@ $meta = $p->query("SELECT entity_id, value FROM catalog_product_entity_varchar W
 $prod = $aMan ? $p->query("SELECT i.entity_id, v.value FROM catalog_product_entity_int i JOIN eav_attribute_option_value v ON v.option_id=i.value AND v.store_id=0 WHERE i.attribute_id=$aMan AND i.store_id=0")->fetchAll(PDO::FETCH_KEY_PAIR) : [];
 $wszystkie = (int)$p->query('SELECT COUNT(*) FROM catalog_product_entity')->fetchColumn();
 $grupy = [
+  'devotional'    => ['/holy|christ|jesus|mary|madonna|angel|saint|cross|crucifix|icon|motherhood|religious|devotional|guardian/u', ['A meaningful keepsake and gift for christening, communion and family occasions.', 'A meaningful family keepsake.']],
   'silver-plated' => ['/plated|silverplate/u', ['Silver-plated tableware – elegant for everyday use and special occasions.', 'Elegant silver-plated tableware.']],
   'frame'         => ['/frame/u', ['Silver photo frame – a personal gift and keepsake for years.', 'Silver photo frame – a keepsake.']],
   'kids'          => ['/child|baby|kid|christen|baptism|rattle/u', ['Silver gift for a child – for christening, first birthday and birthdays.', 'Silver gift for a child.']],
@@ -38,6 +39,8 @@ foreach ($ids as $id) {
     $nz = trim(preg_replace('/\s+/u', ' ', $nazwy[$id])); $l = mb_strtolower($nz);
     foreach ($grupy as $g => $def) { if (preg_match($def[0], $l)) { break; } }
     $pr = trim($prod[$id] ?? '');
+    // Leader Argenti: nie wszystkie wyroby sa ze srebra 925 - neutralne zdanie zamiast "925 sterling silver" / "tableware"
+    if (stripos($pr, 'leader') !== false && in_array($g, ['silver-925', 'other'], true)) { $g = 'leader'; $def = [null, ['An elegant silver keepsake and gift for years.', 'An elegant keepsake.']]; }
     $pr = preg_match('/wyr[oó]b/iu', $pr) ? '' : trim(preg_replace('/\s+(Polska|Włochy|Wlochy|Niemcy|Hiszpania|Francja|Anglia)$/u', '', $pr));
     $glowa = rtrim($nz, '. ') . (($pr !== '' && mb_stripos($nz, explode(' ', $pr)[0]) === false) ? " by $pr" : '') . '.';
     $op = '';
