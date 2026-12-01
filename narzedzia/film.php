@@ -17,6 +17,9 @@ foreach ($lista as $z) {
     $c = $p->post_content; $oryg = $c;
     // sklep (FishPig) usuwa <iframe> z tresci, dlatego wstawiamy miniature filmu z linkiem do YouTube
     $c = preg_replace('#\n?<figure class="wp-block-embed[^"]*"><div[^>]*><iframe[^>]*embed/' . $v . '.*?</figure>\n*#s', "\n", $c, -1, $usun);
+    if (!empty($z['przesun'])) {
+        $c = preg_replace('#\n?<figure class="wp-caption aligncenter film-youtube"[^>]*>.*?watch\?v=' . preg_quote($v, '#') . '.*?</figure>\n*#s', "\n", $c);
+    }
     if (strpos($c, "watch?v=$v") !== false) { echo "wpis $id: film $v juz jest - pomijam\n"; continue; }
     $t = esc_attr($z['tytul']);
     $f = "\n<figure class=\"wp-caption aligncenter film-youtube\" style=\"max-width:640px;margin:1.5em auto;\">"
@@ -27,9 +30,11 @@ foreach ($lista as $z) {
         $poz = strpos($c, $z['przed']);
         if ($poz === false) { echo "wpis $id: nie znaleziono miejsca \"" . mb_substr(strip_tags($z['przed']), 0, 50) . "\" - pomijam\n"; continue; }
     } else {
-        $poz = stripos($c, '</p>');
-        if ($poz === false) { $poz = strpos($c, "\n\n"); }
-        $poz = ($poz === false) ? 0 : $poz + (stripos($c, '</p>') !== false ? 4 : 2);
+        // motyw bloga usuwa obrazek/figure stojacy na poczatku tresci, dlatego wstawiamy przed DRUGIM naglowkiem H2
+        preg_match_all('/<h2[\s>]/i', $c, $m, PREG_OFFSET_CAPTURE);
+        if (count($m[0]) >= 2) { $poz = $m[0][1][1]; }
+        elseif (count($m[0]) == 1) { $poz = $m[0][0][1]; }
+        else { $poz = strlen($c); }
     }
     file_put_contents("$kopie/kopia-film-$id-" . date('Ymd-His') . '.html', $oryg);
     $c = substr($c, 0, $poz) . $f . substr($c, $poz);
