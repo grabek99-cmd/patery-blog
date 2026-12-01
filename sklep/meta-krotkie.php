@@ -13,7 +13,7 @@ if (($argv[1] ?? '') === 'przywroc') {
     echo 'Przywrocono ' . count($k) . " opisow.\n"; return;
 }
 $a = $p->query("SELECT attribute_id FROM eav_attribute WHERE entity_type_id=4 AND attribute_code='meta_description'")->fetchColumn();
-$w = $p->query("SELECT value_id, entity_id, store_id, value FROM catalog_product_entity_varchar WHERE attribute_id=$a AND CHAR_LENGTH(TRIM(value)) BETWEEN 1 AND 99")->fetchAll(PDO::FETCH_ASSOC);
+$w = $p->query("SELECT value_id, entity_id, store_id, value FROM catalog_product_entity_varchar WHERE attribute_id=$a AND store_id=0 AND CHAR_LENGTH(TRIM(value)) BETWEEN 1 AND 99")->fetchAll(PDO::FETCH_ASSOC);
 $ile = []; foreach ($w as $r) { $ile[$r['store_id']] = ($ile[$r['store_id']] ?? 0) + 1; }
 echo 'Krotkich opisow: ' . count($w) . ' (wg widoku sklepu: ' . json_encode($ile) . ")\n";
 foreach (array_slice($w, 0, 3) as $r) { echo ' przyklad: ' . $r['value'] . "\n"; }
