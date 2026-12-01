@@ -36,3 +36,16 @@ Zmiany w `narzedzia/` NIE działają na serwerze automatycznie – trzeba je rę
 - Adres (slug) musi zawierać frazę kluczową w tej samej formie co w Yoast (Yoast nie rozpoznaje odmiany).
 - Bez <h1> w treści – tytuł wpisu jest już H1. Każdy <img> z opisem ALT.
 - Przed zmianą istniejącego wpisu skryptem: wpis musi być zamknięty w edytorze (inaczej edytor nadpisze zmiany).
+
+## Lista kontrolna Yoast (przed każdym wpisem i poprawką)
+
+Fraza kluczowa w **identycznej formie** (bez odmiany) musi być w:
+1. adresie (slug),
+2. pierwszym akapicie (najlepiej pierwszym zdaniu),
+3. tytule SEO (Yoast title),
+4. opisie meta (≤ 155 znaków),
+5. 30–75% nagłówków H2/H3,
+6. treści kilka razy + frazy pokrewne/synonimy,
+7. ALT co najmniej jednego zdjęcia.
+Do tego: ≥ 1 link wychodzący (z listy źródeł), linki wewnętrzne, brak <h1> w treści.
+Zmiana frazy kluczowej = sprawdzić i poprawić WSZYSTKIE powyższe miejsca naraz.
