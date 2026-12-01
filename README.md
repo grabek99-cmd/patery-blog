@@ -52,3 +52,14 @@ Zmiana frazy kluczowej = sprawdzić i poprawić WSZYSTKIE powyższe miejsca nara
 - Filmy z kanału YouTube @paterycompl: wstawiać narzędziem `narzedzia/film.php` jako miniaturę z linkiem (FishPig usuwa <iframe>). Gdy pasuje temat – 1 film na wpis.
 - WAŻNE: sklep (FishPig) wyświetla gotową treść z pola `_post_content_rendered`. Po zmianie zapisanej bezpośrednio w bazie trzeba ją odświeżyć (`narzedzia/odswiez.php`; film.php, h1-na-h2.php i alt-obrazkow.php robią to już same).
 - KAŻDY nowy wpis: dobrać pasujący film z `filmy-youtube.csv` (kanał @paterycompl) i dodać w post.json `"film": {"video": "ID", "tytul": "..."}` (miniatura z linkiem w miejscu `{{FILM}}` w tresc.html albo przed drugim H2). Po publikacji podać właścicielowi link do wpisu do dopisania w 1. linii opisu filmu na YouTube.
+
+## Blog angielski (https://www.patery.com.pl/en/blog/)
+
+- Osobny WordPress (Cloudways: blog-en, baza ppnnyyuthq), podłączony do widoku sklepu „en” modułem `Patery_FishPigStoreDb` (`sklep/modul`).
+- Wpisy w `wpisy-en/<slug>/` (post.json + tresc.html). Cron na serwerze blog-en: `blog-sync.sh wpisy-en en` – tworzy SZKICE.
+- post.json EN: `"kategoria"` (nazwa, np. "Guides"), `"featured": {"url": ...}` (zdjęcie z adresu), `"pl_url"` (polski odpowiednik – do hreflang).
+- Linki do produktów i kategorii: tylko adresy `/en/...` z `sklep/mapa-en.json`; tylko produkty z ilością ≥ 1 w źródle „polski”. Produktów z 0 szt. nie linkujemy i nie opisujemy (bez zamienników).
+- Linki do innych wpisów: `/en/blog/<slug-en>/` – jeśli wpis EN jeszcze nie istnieje, sync tylko ostrzega.
+- Zdjęcia w treści: można zostawić adresy z wp.patery.com.pl (ALT i podpisy po angielsku).
+- Film z kanału @paterycompl: podpis „Watch the video (in Polish): …”.
+- Plan: ~45 poradników tłumaczonych/adaptowanych + 1 przewodnik na wzór ramki i 1 na wzór sztućców (zamiast wpisów „rozmiar po rozmiarze”). Ta sama lista kontrolna Yoast (fraza angielska).
