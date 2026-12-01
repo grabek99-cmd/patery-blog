@@ -19,6 +19,7 @@ foreach ($lista as $z) {
     $c = preg_replace('#\n?<figure class="wp-block-embed[^"]*"><div[^>]*><iframe[^>]*embed/' . $v . '.*?</figure>\n*#s', "\n", $c, -1, $usun);
     if (!empty($z['przesun'])) {
         $c = preg_replace('#\n?<figure class="wp-caption aligncenter film-youtube"[^>]*>.*?watch\?v=' . preg_quote($v, '#') . '.*?</figure>\n*#s', "\n", $c);
+        $c = preg_replace('#\n?<!-- film-youtube -->.*?<!-- /film-youtube -->\n*#s', "\n", $c);
     }
     if (strpos($c, "watch?v=$v") !== false) { echo "wpis $id: film $v juz jest - pomijam\n"; continue; }
     $t = esc_attr($z['tytul']);
@@ -26,6 +27,13 @@ foreach ($lista as $z) {
        . "<a href=\"https://www.youtube.com/watch?v=$v\" target=\"_blank\" rel=\"noopener\" title=\"Obejrzyj film na YouTube: $t\">"
        . "<img src=\"https://i.ytimg.com/vi/$v/hqdefault.jpg\" alt=\"Film: $t\" width=\"480\" height=\"360\" loading=\"lazy\" style=\"width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;\" /></a>"
        . "<figcaption class=\"wp-caption-text\">▶ <a href=\"https://www.youtube.com/watch?v=$v\" target=\"_blank\" rel=\"noopener\">Obejrzyj film: " . esc_html($z['tytul']) . "</a></figcaption></figure>\n\n";
+    // Tresc bez znacznikow <p> (zapisana w edytorze klasycznym) albo blokowa: blok <figure> znika przy wyswietlaniu.
+    // Wtedy wstawiamy prosty format: osobna linia z obrazkiem-linkiem i linia z podpisem (jak zwykle zdjecia we wpisie).
+    if (substr_count($c, '<p') == 0 || strpos($c, '<!-- wp:') !== false) {
+        $f = "\n<!-- film-youtube -->\n<a href=\"https://www.youtube.com/watch?v=$v\" target=\"_blank\" rel=\"noopener\" title=\"Obejrzyj film na YouTube: $t\">"
+           . "<img class=\"aligncenter\" src=\"https://i.ytimg.com/vi/$v/hqdefault.jpg\" alt=\"Film: $t\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"width:100%;max-width:640px;height:auto;aspect-ratio:16/9;object-fit:cover;\" /></a>\n"
+           . "▶ <a href=\"https://www.youtube.com/watch?v=$v\" target=\"_blank\" rel=\"noopener\">Obejrzyj film: " . esc_html($z['tytul']) . "</a>\n<!-- /film-youtube -->\n\n";
+    }
     if (!empty($z['przed'])) {
         $poz = strpos($c, $z['przed']);
         if ($poz === false) { echo "wpis $id: nie znaleziono miejsca \"" . mb_substr(strip_tags($z['przed']), 0, 50) . "\" - pomijam\n"; continue; }
