@@ -45,6 +45,7 @@ foreach ($lista as $z) {
     if (!empty($z['title'])) { $u['post_title'] = $z['title']; }
     if (!empty($z['excerpt'])) { $u['post_excerpt'] = $z['excerpt']; }
     if (!empty($z['status'])) { $u['post_status'] = $z['status']; }
+    if (!empty($z['slug'])) { $u['post_name'] = sanitize_title($z['slug']); }
     $w = wp_update_post($u, true);
     if (is_wp_error($w)) { echo "wpis $id: BLAD " . $w->get_error_message() . "\n"; continue; }
     if (!empty($z['yoast'])) {
