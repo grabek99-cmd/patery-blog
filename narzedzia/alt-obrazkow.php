@@ -7,6 +7,12 @@
 //   2. czytelny tytul zdjecia z biblioteki (nie nazwa pliku typu "wpbot-6010-psv"),
 //   3. tytul wpisu (dla kolejnych zdjec we wpisie z dopiskiem "– zdjecie 2", "– zdjecie 3"...).
 if (!defined('ABSPATH')) { exit(1); }
+if (!function_exists('odswiez_render')) {
+    // sklep (FishPig) wyswietla gotowa tresc z pola _post_content_rendered - odswiezamy ja po zmianie w bazie
+    function odswiez_render($id) { $p = get_post($id); $GLOBALS['post'] = $p; setup_postdata($p);
+        update_post_meta($id, '_post_content_rendered', apply_filters('the_content', $p->post_content)); clean_post_cache($id); }
+}
+
 $kopie = $args[0];
 $zmien = isset($args[1]) && $args[1] === 'tak';
 global $wpdb;
@@ -45,7 +51,7 @@ foreach ($ids as $id) {
         $kop['wpisy'][$id] = $p->post_content;
         file_put_contents($plik, json_encode($kop, JSON_UNESCAPED_UNICODE));
         $wpdb->update($wpdb->posts, ['post_content' => $c], ['ID' => $id]);
-        clean_post_cache($id);
+        clean_post_cache($id); odswiez_render($id);
     }
 }
 

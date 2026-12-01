@@ -5,6 +5,12 @@
 // Bez "tak" tylko pokazuje, ktorych wpisow to dotyczy (nic nie zmienia).
 // Z "tak": zapisuje kopie tresci kazdego zmienianego wpisu, potem zamienia h1 -> h2.
 if (!defined('ABSPATH')) { exit(1); }
+if (!function_exists('odswiez_render')) {
+    // sklep (FishPig) wyswietla gotowa tresc z pola _post_content_rendered - odswiezamy ja po zmianie w bazie
+    function odswiez_render($id) { $p = get_post($id); $GLOBALS['post'] = $p; setup_postdata($p);
+        update_post_meta($id, '_post_content_rendered', apply_filters('the_content', $p->post_content)); clean_post_cache($id); }
+}
+
 $kopie = $args[0];
 $zmien = isset($args[1]) && $args[1] === 'tak';
 global $wpdb;
@@ -21,6 +27,6 @@ foreach ($ids as $id) {
     file_put_contents($plik, json_encode($kop, JSON_UNESCAPED_UNICODE));
     $c = preg_replace(['/<h1(\s[^>]*)?>/i', '/<\/h1>/i'], ['<h2$1>', '</h2>'], $p->post_content);
     $GLOBALS['wpdb']->update($wpdb->posts, ['post_content' => $c], ['ID' => $id]);
-    clean_post_cache($id);
+    clean_post_cache($id); odswiez_render($id);
 }
 echo count($ids) . " wpisow" . ($zmien ? " ZMIENIONYCH (kopia: $plik)" : " do zmiany - nic nie zmieniono; dopisz 'tak', aby zamienic") . "\n";

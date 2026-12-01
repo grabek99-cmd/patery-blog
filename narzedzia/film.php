@@ -6,6 +6,12 @@
 // Zapis bezposrednio w bazie (filtr WordPressa w trybie konsoli usuwa <iframe>).
 // Nie wstawia drugi raz filmu, ktory juz jest we wpisie. Przed zmiana zapisuje kopie.
 if (!defined('ABSPATH')) { exit(1); }
+if (!function_exists('odswiez_render')) {
+    // sklep (FishPig) wyswietla gotowa tresc z pola _post_content_rendered - odswiezamy ja po zmianie w bazie
+    function odswiez_render($id) { $p = get_post($id); $GLOBALS['post'] = $p; setup_postdata($p);
+        update_post_meta($id, '_post_content_rendered', apply_filters('the_content', $p->post_content)); clean_post_cache($id); }
+}
+
 list($plik, $kopie) = $args;
 $lista = json_decode(file_get_contents($plik), true);
 if (!$lista) { echo "BLAD: nie moge odczytac $plik\n"; return; }
@@ -47,6 +53,6 @@ foreach ($lista as $z) {
     file_put_contents("$kopie/kopia-film-$id-" . date('Ymd-His') . '.html', $oryg);
     $c = substr($c, 0, $poz) . $f . substr($c, $poz);
     $wpdb->update($wpdb->posts, ['post_content' => $c], ['ID' => $id]);
-    clean_post_cache($id);
+    clean_post_cache($id); odswiez_render($id);
     echo "wpis $id: OK - film $v wstawiony\n";
 }
