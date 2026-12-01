@@ -79,6 +79,8 @@ foreach ($grupy as $klucz => $ids) {
     foreach ($bezRoznicy as $i => $id) {
         $baza = $czysc((string)$tyt[$id][0]);
         $nowy = $i == 0 ? $baza : "$baza – {$sku[$id]}";
+        // oczyszczony tytul taki sam jak produktu spoza grupy -> zostaw stary
+        if ($i == 0 && isset($zajete[$low($nowy)]) && $low($nowy) !== $klucz) { continue; }
         if ($nowy === trim((string)$tyt[$id][0])) { continue; }
         $wyniki[$id] = ['id' => $id, 'store' => $tyt[$id][1], 'sku' => $sku[$id], 'stary' => $tyt[$id][0], 'nowy' => $nowy];
     }
