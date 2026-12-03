@@ -19,17 +19,23 @@ if (is_dir($dir)) {
     foreach ($it as $f) { $n++; $c = @file_get_contents($f->getPathname(), false, null, 0, 4096);
         if (preg_match('/<\?php|<\?=|eval\s*\(|base64_decode|O:\d+:"/i', (string)$c) || preg_match('/^sess_|\.(php|phtml|phar|inc)$/i', $f->getFilename())) { $podejrz[] = substr($f->getPathname(), strlen($root) + 1) . '  (' . date('Y-m-d H:i', $f->getMTime()) . ')'; } }
 }
-echo "pub/media/customer_address: " . (is_dir($dir) ? "$n plikow, podejrzane: " . count($podejrz) : 'brak katalogu') . "\n";
-foreach (array_slice($podejrz, 0, 30) as $x) { echo "   ! $x\n"; }
+sort($podejrz); echo "pub/media/customer_address: " . (is_dir($dir) ? "$n plikow, podejrzane: " . count($podejrz) . " (pokazuje 5 najnowszych)" : 'brak katalogu') . "\n"; $podejrz = array_reverse($podejrz);
+foreach (array_slice($podejrz, 0, 5) as $x) { echo "   ! $x\n"; }
 // 4. znane pliki-wskazniki (Sansec)
 foreach (['pub/rootz.php', 'pub/6376bad677a8.php', 'sysapi.php', 'pub/sysapi.php', 'gsfa1faewf.txt', 'pub/gsfa1faewf.txt'] as $x) { if (file_exists("$root/$x")) { echo "   ! ZNALEZIONO wskaznik ataku: $x\n"; } }
-$e404 = "$root/pub/errors/404.php"; if (file_exists($e404)) { echo "pub/errors/404.php zmieniony: " . date('Y-m-d H:i', filemtime($e404)) . "\n"; }
+$e404 = "$root/pub/errors/404.php"; $o404 = "$root/vendor/magento/magento2-base/pub/errors/404.php";
+if (file_exists($e404)) { echo "pub/errors/404.php zmieniony: " . date('Y-m-d H:i', filemtime($e404)) . (file_exists($o404) ? (md5_file($e404) === md5_file($o404) ? "  - TRESC ZGODNA z oryginalem Magento (OK)" : "  - ! TRESC INNA niz oryginal Magento - do sprawdzenia") : '') . "\n"; }
+// pliki wgrane przez opcje produktow (custom_options) - drugi znany kanal
+$co = "$root/pub/media/custom_options"; $nco = 0; $pco = [];
+if (is_dir($co)) { foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($co, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD) as $f) { $nco++; $c = @file_get_contents($f->getPathname(), false, null, 0, 4096);
+    if (preg_match('/<\?php|<\?=|eval\s*\(|base64_decode/i', (string)$c) || preg_match('/\.(php|phtml|phar|inc)$/i', $f->getFilename())) { $pco[] = substr($f->getPathname(), strlen($root) + 1) . '  (' . date('Y-m-d H:i', $f->getMTime()) . ')'; } } }
+echo "pub/media/custom_options: $nco plikow, podejrzane: " . count($pco) . "\n"; foreach (array_slice($pco, 0, 20) as $x) { echo "   ! $x\n"; }
 // 5. pliki PHP zmienione w ostatnich 45 dniach poza vendor/generated/var (pub, app/code, katalog glowny)
 $granica = time() - 45 * 86400; $zm = [];
 foreach (['pub', 'app/code', 'app/design', 'app/etc', ''] as $sub) {
     $base = rtrim("$root/$sub", '/'); if (!is_dir($base)) continue;
     $it = $sub === '' ? new ArrayIterator(array_map(function ($f) { return new SplFileInfo($f); }, glob("$base/*.{php,phtml,inc,phar}", GLOB_BRACE)))
-        : new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS), function ($f) { return !in_array($f->getFilename(), ['static', 'cache', 'catalog', 'wysiwyg', 'captcha'], true); }));
+        : new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS), function ($f) { return !in_array($f->getFilename(), ['static', 'cache', 'catalog', 'wysiwyg', 'captcha', 'media_backup'], true); }), RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD);
     foreach ($it as $f) { if (preg_match('/\.(php|phtml|inc|phar)$/i', $f->getFilename()) && $f->getMTime() > $granica) { $zm[] = date('Y-m-d H:i', $f->getMTime()) . '  ' . substr($f->getPathname(), strlen($root) + 1); } }
 }
 sort($zm); echo "Pliki PHP zmienione w ostatnich 45 dniach (poza vendor/generated/var): " . count($zm) . "\n";
