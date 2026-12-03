@@ -19,12 +19,7 @@ $KAT = [
  162 => 'Srebrne kubki dla dzieci ze srebra 925 – prezent na chrzest i roczek. Kubki z uchwytem, z pozłacanym wnętrzem i z grawerem. Zamów na Patery.com.pl.',
  77  => 'Srebrne dewocjonalia na chrzest i komunię: obrazki, medaliki i krzyżyki ze srebra 925. Piękna pamiątka rodzinna na lata. Sklep Patery.com.pl.',
 ];
-$CMS = [
- 'kontakt' => 'Kontakt ze sklepem jubilerskim Renata – Patery.com.pl, ul. Kraszewskiego 4, 60-518 Poznań, tel. 505 138 090. Chętnie doradzimy w wyborze srebra.',
- 'regulamin-patery' => 'Regulamin sklepu internetowego Patery.com.pl: zasady składania zamówień, płatności, dostawy, zwrotów i reklamacji srebrnych sztućców i prezentów.',
- 'odstapienie-od-umowy' => 'Odstąpienie od umowy w sklepie Patery.com.pl: jak zwrócić zakupiony towar w ciągu 14 dni, formularz odstąpienia i zasady zwrotu płatności.',
- 'swissupamp_homepage' => 'Patery.com.pl – sklep jubilerski Renata z Poznania: srebrne i posrebrzane sztućce, ramki na zdjęcia i prezenty ze srebra 925. Zamów online.',
-];
+$CMS = []; // strony informacyjne (kontakt, regulamin, odstapienie, AMP) - pominiete na prosbe wlascicielki 3.12
 if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === 'dlugosci') { foreach ($KAT + $CMS as $k => $v) { echo mb_strlen($v) . " $k\n"; } return; }
 $e = include getcwd() . '/app/etc/env.php'; $d = $e['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $d['host'] . ';dbname=' . $d['dbname'] . ';charset=utf8mb4', $d['username'], $d['password']);
