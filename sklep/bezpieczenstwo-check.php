@@ -19,7 +19,7 @@ if (is_dir($dir)) {
     foreach ($it as $f) { $n++; $c = @file_get_contents($f->getPathname(), false, null, 0, 4096);
         if (preg_match('/<\?php|<\?=|eval\s*\(|base64_decode|O:\d+:"/i', (string)$c) || preg_match('/^sess_|\.(php|phtml|phar|inc)$/i', $f->getFilename())) { $podejrz[] = substr($f->getPathname(), strlen($root) + 1) . '  (' . date('Y-m-d H:i', $f->getMTime()) . ')'; } }
 }
-sort($podejrz); echo "pub/media/customer_address: " . (is_dir($dir) ? "$n plikow, podejrzane: " . count($podejrz) . " (pokazuje 5 najnowszych)" : 'brak katalogu') . "\n"; $podejrz = array_reverse($podejrz);
+sort($podejrz); echo "pub/media/customer_address: " . (is_dir($dir) ? "$n plikow, podejrzane: " . count($podejrz) . " (pokazuje 5 przykladowych)" : 'brak katalogu') . "\n"; $podejrz = array_reverse($podejrz);
 foreach (array_slice($podejrz, 0, 5) as $x) { echo "   ! $x\n"; }
 // 4. znane pliki-wskazniki (Sansec)
 foreach (['pub/rootz.php', 'pub/6376bad677a8.php', 'sysapi.php', 'pub/sysapi.php', 'gsfa1faewf.txt', 'pub/gsfa1faewf.txt'] as $x) { if (file_exists("$root/$x")) { echo "   ! ZNALEZIONO wskaznik ataku: $x\n"; } }
