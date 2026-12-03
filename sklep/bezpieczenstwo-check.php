@@ -39,5 +39,5 @@ $d = $e['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $d['host'] . ';dbname=' . $d['dbname'] . ';charset=utf8mb4', $d['username'], $d['password']);
 $pre = $d['table_prefix'] ?? ($e['db']['table_prefix'] ?? '');
 echo "Administratorzy:\n";
-foreach ($p->query("SELECT username, email, created, logdate, is_active FROM {$pre}admin_user ORDER BY created") as $r) { echo "   {$r['username']}  utworzony {$r['created']}, ostatnie logowanie {$r['logdate']}, " . ($r['is_active'] ? 'aktywny' : 'nieaktywny') . "\n"; }
+foreach ($p->query("SELECT username, created, logdate, is_active FROM {$pre}admin_user ORDER BY created") as $r) { echo "   {$r['username']}  utworzony {$r['created']}, ostatnie logowanie {$r['logdate']}, " . ($r['is_active'] ? 'aktywny' : 'nieaktywny') . "\n"; }
 echo "Integracje API: "; foreach ($p->query("SELECT name, created_at FROM {$pre}integration") as $r) { echo "{$r['name']} ({$r['created_at']}); "; } echo "\n";
