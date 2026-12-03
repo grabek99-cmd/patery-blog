@@ -16,8 +16,14 @@ foreach ($dirs as $d) {
         $path = $f->getPathname(); $rel = substr($path, strlen($root) + 1); $pliki[] = $rel;
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION)); $typy[$ext ?: '(bez rozszerzenia)'] = ($typy[$ext ?: '(bez rozszerzenia)'] ?? 0) + 1;
         $c = (string)@file_get_contents($path, false, null, 0, 8192);
-        $zly = preg_match('/^sess_/i', $f->getFilename()) || preg_match('/\.(php\d?|phtml|phar|inc|htaccess|user\.ini)$/i', $f->getFilename())
+        if ($f->getFilename() === '.htaccess') {
+            // .htaccess Magento (Deny from all / Require all denied) chroni katalog - zostaje; podejrzany tylko z dyrektywami wlaczajacymi PHP
+            $zly = (bool)preg_match('/AddType|AddHandler|SetHandler|php_value|php_flag|auto_prepend|auto_append/i', $c);
+            echo "   .htaccess " . substr($rel, 0, -10) . ": " . ($zly ? 'PODEJRZANY' : 'ochronny (zostaje)') . " - " . trim(preg_replace('/\s+/', ' ', substr($c, 0, 80))) . "\n";
+        } else {
+        $zly = preg_match('/^sess_/i', $f->getFilename()) || preg_match('/\.(php\d?|phtml|phar|inc|user\.ini)$/i', $f->getFilename())
             || preg_match('/<\?php|<\?=|eval\s*\(|base64_decode|gzinflate|O:\d+:"|system\s*\(|shell_exec/i', $c);
+        }
         if ($zly) { $podejrz[] = $rel; }
     }
 }
