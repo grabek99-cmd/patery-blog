@@ -12,6 +12,8 @@ if (($args[0] ?? '') === 'cofnij') {
     $k = json_decode(file_get_contents($args[1]), true); foreach ($k as $id => $v) { $u->execute([$v, $id]); }
     echo "Cofnieto " . count($k) . " opisow.\n"; return;
 }
+$BASE = rtrim((string)$p->query("SELECT value FROM core_config_data WHERE path='web/secure/base_url' AND scope='default'")->fetchColumn(), '/');
+$DOM = preg_replace('#^https?://(www\.)?#', '', $BASE);
 $aid = (int)$p->query("SELECT attribute_id FROM eav_attribute WHERE entity_type_id=3 AND attribute_code='description'")->fetchColumn();
 $tak = in_array('tak', $args, true); $pary = [];
 foreach ($args as $a) { if ($a === 'tak' || strpos($a, '=') === false) continue; [$s, $n] = explode('=', $a, 2); $pary[ltrim($s, '/')] = ltrim($n, '/'); }
@@ -28,8 +30,8 @@ foreach ($pary as $s => $n) {
     echo "/$s -> PL /$n | EN " . ($en ? "/en/$en" : '(brak wersji EN - zostaje adres PL)') . "\n";
     foreach ($rows as &$r) {
         if (strpos($r['value'], $s) === false) continue;
-        $cel = ($r['store_id'] == 4 && $en) ? "https://www.patery.com.pl/en/$en" : "https://www.patery.com.pl/$n";
-        $nowa = preg_replace('#https?://(www\.)?patery\.com\.pl/' . preg_quote($s, '#') . '(?=["\'&\s])#', $cel, $r['value']);
+        $cel = ($r['store_id'] == 4 && $en) ? "$BASE/en/$en" : "$BASE/$n";
+        $nowa = preg_replace('#https?://(www\.)?' . preg_quote($DOM, '#') . '/' . preg_quote($s, '#') . '(?=["\'&\s])#', $cel, $r['value']);
         if ($nowa !== $r['value']) {
             if (!isset($kopia[$r['value_id']])) { $kopia[$r['value_id']] = $r['value']; }
             $r['value'] = $nowa; $zm[$r['value_id']] = $r; echo "   kategoria {$r['entity_id']}, widok {$r['store_id']}: zamiana\n";
