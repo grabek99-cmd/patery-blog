@@ -16,8 +16,8 @@ $KAT = [
  120 => 'Sztućce stalowe Hefra wzór Angielski ze stali nierdzewnej – komplety obiadowe i zestawy do serwowania na co dzień. Trwałe i eleganckie. Patery.com.pl.',
  104 => 'Srebrne świeczniki Hefra ze srebra 925 – jedno- i wieloramienne, klasyczne i nowoczesne. Elegancki prezent i ozdoba stołu. Zamów na Patery.com.pl.',
  85  => 'Srebrne sztućce Hefra wzór Wschodni oksydowany ze srebra 925 – klasyczny polski wzór. Komplety obiadowe i sztućce do serwowania. Sklep Patery.com.pl.',
- 162 => 'Srebrne kubki dla dzieci ze srebra 925 – prezent na chrzest i roczek. Kubki z uchwytem, z pozłacanym wnętrzem i z grawerem. Zamów na Patery.com.pl.',
- 77  => 'Srebrne dewocjonalia na chrzest i komunię: obrazki, medaliki i krzyżyki ze srebra 925. Piękna pamiątka rodzinna na lata. Sklep Patery.com.pl.',
+ 162 => 'Srebrne kubki dla dzieci ze srebra 925 – prezent na chrzest i roczek. Kubki z uchwytem i z pozłacanym wnętrzem, pamiątka na lata. Zamów na Patery.com.pl.',
+ 77  => 'Srebrne dewocjonalia ze srebra 925 na chrzest i komunię – symboliczny prezent i piękna pamiątka rodzinna na lata. Zobacz wzory w sklepie Patery.com.pl.',
 ];
 $CMS = []; // strony informacyjne (kontakt, regulamin, odstapienie, AMP) - pominiete na prosbe wlascicielki 3.12
 if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === 'dlugosci') { foreach ($KAT + $CMS as $k => $v) { echo mb_strlen($v) . " $k\n"; } return; }
