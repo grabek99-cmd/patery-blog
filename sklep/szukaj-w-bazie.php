@@ -7,7 +7,7 @@ $e = include getcwd() . '/app/etc/env.php'; $d = $e['db']['connection']['default
 $p = new PDO('mysql:host=' . $d['host'] . ';dbname=' . $d['dbname'] . ';charset=utf8mb4', $d['username'], $d['password']);
 $kol = $p->prepare("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=? AND DATA_TYPE IN ('varchar','text','mediumtext','longtext')
   AND (TABLE_NAME REGEXP 'navpro|navigation|menu|category|cms_|widget|swissup|easybanner|slider|core_config|design_config|layout')
-  AND TABLE_NAME NOT REGEXP '^(sales|quote|customer)|_log|log_|report|search_query|_index|_idx|_tmp|_replica|_cl$'");
+  AND TABLE_NAME NOT REGEXP '^(sales|quote|customer)|(^|_)log(_|$)|report|search_query|_index|_idx|_tmp|_replica|_cl$'");
 $kol->execute([$d['dbname']]); $n = 0;
 foreach ($kol->fetchAll(PDO::FETCH_NUM) as [$t, $c]) {
     $pk = $p->query("SHOW KEYS FROM `$t` WHERE Key_name='PRIMARY'")->fetch(PDO::FETCH_ASSOC)['Column_name'] ?? null;
