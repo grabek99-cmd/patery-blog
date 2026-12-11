@@ -33,6 +33,7 @@ echo "Produktow z typem obslugujacym opcje: " . count($prod) . " | juz maja opcj
 echo "(produktow z jakimikolwiek opcjami przed zmiana: $innych - nowa opcja dojdzie na koniec ich listy opcji)\n";
 foreach (array_slice($doDodania, 0, 3) as $r) echo "  np. {$r['sku']}: + \"$TYTUL\" (Obszar, niewymagane, 0 zl, max $MAX znakow)\n";
 if ($tryb !== 'tak') exit("\nPodglad - nic nie zmieniono. Zapis: dopisz tak\n");
+if (!$doDodania) exit(date('Y-m-d H:i') . " Brak nowych produktow - nic do dodania\n");
 
 $insO = $p->prepare("INSERT INTO {$x}catalog_product_option (product_id, type, is_require, sku, max_characters, file_extension, image_size_x, image_size_y, sort_order) VALUES (?,?,0,NULL,?,NULL,0,0,?)");
 $insT = $p->prepare("INSERT INTO {$x}catalog_product_option_title (option_id, store_id, title) VALUES (?,0,?)");
@@ -49,4 +50,4 @@ foreach (array_chunk($doDodania, 200) as $ch) {
     $p->commit();
 }
 $f = "$priv/tabliczka-dodane-" . date('Ymd-His') . '.json'; file_put_contents($f, json_encode(['opcje' => $opcje, 'has_options_0' => $hasZero]));
-echo "\nZapisano: dodano opcji " . count($opcje) . ". Lista do cofniecia: $f\n";
+echo "\n" . date('Y-m-d H:i') . " Zapisano: dodano opcji " . count($opcje) . ". Lista do cofniecia: $f\n";
