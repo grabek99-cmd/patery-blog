@@ -91,9 +91,10 @@ if ($zapis) {
     $insV = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value (value_id, store_id, $kol, label, position, disabled) VALUES (?,0,?,?,?,0)");
     $insT = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value_to_entity (value_id, $kol) VALUES (?,?)");
 }
-$dodane = []; $ile = 0; $pom = 0; $bez = 0; $bezPokaz = 0; $nZ = 0; $nB = 0; $nBnazwa = 0; $nOpis = 0; $nOpisPok = 0; $nBopis = 0; $nSreb = 0; $przSreb = []; $przZ = []; $pokZ = 0; $pokB = 0; $rozklad = [];
+$dodane = []; $ile = 0; $pom = 0; $bez = 0; $bezPokaz = 0; $nZ = 0; $nB = 0; $nBnazwa = 0; $nOpis = 0; $nOpisPok = 0; $nBopis = 0; $nSreb = 0; $nZeg = 0; $przSreb = []; $przZ = []; $pokZ = 0; $pokB = 0; $rozklad = [];
 foreach ($prod as $r) {
     $sN->execute([$r['rid'], $aNameP]); $nazwa = trim(preg_replace('~\s+~', ' ', (string)$sN->fetchColumn())); if ($nazwa === '') $nazwa = 'Złote kolczyki ' . $r['sku'];
+    if (preg_match('~zegar~iu', $nazwa)) { $nZeg++; continue; } // zegarki pomijamy (maja wlasne pudelko)
     $sMax->execute([$r['rid']]); $mm = $sMax->fetch(PDO::FETCH_ASSOC); $maZdjec = (int)$mm['ile'];
     if ($maZdjec === 0) { $bez++; if ($bezPokaz++ < 5) echo "  POMIJAM {$r['sku']} - produkt nie ma wlasnych zdjec\n"; continue; }
     $pos = max((int)$mm['mx'], $maZdjec); // za wszystkimi istniejacymi, takze gdy maja pozycje 0/puste
@@ -124,4 +125,5 @@ echo "\nZolte i inne (3 zdjecia): $nZ | Biale (1 zdjecie): $nB" . (($nBnazwa - $
 echo "W tym srebro (1 zdjecie, jak biale): $nSreb" . ($przSreb ? "  np. " . implode(' | ', $przSreb) : '') . "\n";
 echo "Losowe przyklady ZOLTE (3 zdjecia): " . implode(' | ', $przZ) . "\n";
 echo "Zolte wg nazwy, ale opis mowi o bialym zlocie: $nOpis" . ($zOpisu ? " (z opcja 'opisy' licza sie jako BIALE)" : " (licza sie jako ZOLTE; aby liczyc je jako BIALE dopisz: opisy)") . "\n";
+echo "Pominiete zegarki: $nZeg\n";
 echo "Produktow w kategoriach: " . count($prod) . " | do uzupelnienia: $ile | juz maja te zdjecia: $pom | pominiete (bez wlasnych zdjec): $bez" . ($zapis ? '' : "\nPodglad - nic nie zmieniono. Zapis: dopisz tak") . "\n";
