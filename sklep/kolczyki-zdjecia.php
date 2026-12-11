@@ -19,7 +19,7 @@ $ZDJ_BIALE = [
 $e = include getcwd() . '/app/etc/env.php'; $d = $e['db']['connection']['default']; $x = $e['db']['table_prefix'] ?? '';
 $p = new PDO('mysql:host=' . $d['host'] . ';dbname=' . $d['dbname'] . ';charset=utf8mb4', $d['username'], $d['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $priv = dirname(getcwd()) . '/private_html'; $src = "$priv/zdjecia-kolczyki"; $media = getcwd() . '/pub/media/catalog/product';
-$a1 = $argv[1] ?? ''; $a2 = $argv[2] ?? '';
+$a1 = $argv[1] ?? ''; $a2 = $argv[2] ?? ''; $zOpisu = in_array('opisy', $argv, true); if ($a2 === 'opisy') $a2 = $argv[3] ?? '';
 $typ = function ($kod) use ($p, $x) { $s = $p->prepare("SELECT entity_type_id FROM {$x}eav_entity_type WHERE entity_type_code=?"); $s->execute([$kod]); return (int)$s->fetchColumn(); };
 $attr = function ($kod, $t) use ($p, $x) { $s = $p->prepare("SELECT attribute_id FROM {$x}eav_attribute WHERE attribute_code=? AND entity_type_id=?"); $s->execute([$kod, $t]); return (int)$s->fetchColumn(); };
 $tP = $typ('catalog_product'); $tC = $typ('catalog_category');
@@ -67,6 +67,14 @@ $kolor = function ($rid) use ($sKol, $ak, $opcje) {
     if (!$sKol) return ''; $sKol->execute([$rid, $ak['attribute_id']]); $v = (string)$sKol->fetchColumn(); if ($v === '') return '';
     return implode(' + ', array_map(function ($id) use ($opcje) { return $opcje[trim($id)] ?? ('opcja ' . trim($id)); }, explode(',', $v)));
 };
+$aOpis = $attr('description', $tP); $aKrotki = $attr('short_description', $tP);
+$sOp = $p->prepare("SELECT GROUP_CONCAT(value SEPARATOR ' ') FROM {$x}catalog_product_entity_text WHERE $rel=? AND attribute_id IN (?,?) AND store_id IN (0,1)");
+$opisBiale = function ($rid) use ($sOp, $aOpis, $aKrotki) {
+    $sOp->execute([$rid, $aOpis, $aKrotki]); $o = html_entity_decode(strip_tags((string)$sOp->fetchColumn()), ENT_QUOTES, 'UTF-8');
+    if (!preg_match('~.{0,60}bia[łl]\w*\s+z[łl]o\w*.{0,40}~isu', $o, $m)) return '';
+    if (preg_match('~(żółt|zolt)\w*\s+z[łl]o~iu', $o)) return '';   // opis wspomina oba kolory - zostaje zolte
+    return trim(preg_replace('~\s+~', ' ', $m[0]));
+};
 $czyBiale = function ($kol, $nazwa) {
     $inne = '~(żółt|zolt|różow|rozow|czerwon|dwukolor|dwu-kolor|trójkolor|trzykolor|tricolor|bicolor)~iu';
     if ($kol !== '') return (bool)preg_match('~bia[łl]~iu', $kol) && !preg_match($inne, $kol);
@@ -80,13 +88,14 @@ if ($zapis) {
     $insV = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value (value_id, store_id, $kol, label, position, disabled) VALUES (?,0,?,?,?,0)");
     $insT = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value_to_entity (value_id, $kol) VALUES (?,?)");
 }
-$dodane = []; $ile = 0; $pom = 0; $bez = 0; $bezPokaz = 0; $nZ = 0; $nB = 0; $nBnazwa = 0; $pokZ = 0; $pokB = 0; $rozklad = [];
+$dodane = []; $ile = 0; $pom = 0; $bez = 0; $bezPokaz = 0; $nZ = 0; $nB = 0; $nBnazwa = 0; $nOpis = 0; $nOpisPok = 0; $nBopis = 0; $pokZ = 0; $pokB = 0; $rozklad = [];
 foreach ($prod as $r) {
     $sN->execute([$r['rid'], $aNameP]); $nazwa = trim(preg_replace('~\s+~', ' ', (string)$sN->fetchColumn())); if ($nazwa === '') $nazwa = 'Złote kolczyki ' . $r['sku'];
     $sMax->execute([$r['rid']]); $mm = $sMax->fetch(PDO::FETCH_ASSOC); $maZdjec = (int)$mm['ile'];
     if ($maZdjec === 0) { $bez++; if ($bezPokaz++ < 5) echo "  POMIJAM {$r['sku']} - produkt nie ma wlasnych zdjec\n"; continue; }
     $pos = max((int)$mm['mx'], $maZdjec); // za wszystkimi istniejacymi, takze gdy maja pozycje 0/puste
-    $kl = $kolor($r['rid']); $biale = $czyBiale($kl, $nazwa); $rozklad[$kl === '' ? '(brak - decyduje nazwa)' : $kl] = ($rozklad[$kl === '' ? '(brak - decyduje nazwa)' : $kl] ?? 0) + 1;
+    $kl = $kolor($r['rid']); $biale = $czyBiale($kl, $nazwa);
+    if (!$biale && $kl === '') { $fr = $opisBiale($r['rid']); if ($fr !== '') { $nOpis++; if ($nOpisPok++ < 25) echo "  OPIS-BIALE {$r['sku']} | $nazwa | ...$fr...\n"; if ($zOpisu) { $biale = true; $nBopis++; } } } $rozklad[$kl === '' ? '(brak - decyduje nazwa)' : $kl] = ($rozklad[$kl === '' ? '(brak - decyduje nazwa)' : $kl] ?? 0) + 1;
     if ($biale) { $nB++; if ($kl === '') $nBnazwa++; } else { $nZ++; }
     $zestaw = $biale ? $ZDJ_BIALE : $ZDJ; $pokaz = $biale ? $pokB : $pokZ;
     $nowe = 0;
@@ -106,5 +115,6 @@ foreach ($prod as $r) {
 }
 if ($zapis && $dodane) { $f = "$priv/kolczyki-zdjecia-dodane-" . date('Ymd-His') . '.json'; file_put_contents($f, json_encode($dodane)); echo "\nZapisano. Lista dodanych wpisow: $f\n"; }
 arsort($rozklad); echo "\nKolor zlota (atrybut) -> liczba produktow:\n"; foreach ($rozklad as $k => $n) echo "  $k: $n\n";
-echo "\nZolte i inne (3 zdjecia): $nZ | Biale (1 zdjecie): $nB" . ($nBnazwa ? " (w tym $nBnazwa rozpoznanych po nazwie)" : '') . "\n";
+echo "\nZolte i inne (3 zdjecia): $nZ | Biale (1 zdjecie): $nB" . (($nBnazwa - $nBopis) ? " (w tym " . ($nBnazwa - $nBopis) . " rozpoznanych po nazwie)" : '') . ($nBopis ? " (w tym $nBopis rozpoznanych po opisie)" : '') . "\n";
+echo "Zolte wg nazwy, ale opis mowi o bialym zlocie: $nOpis" . ($zOpisu ? " (z opcja 'opisy' licza sie jako BIALE)" : " (licza sie jako ZOLTE; aby liczyc je jako BIALE dopisz: opisy)") . "\n";
 echo "Produktow w kategoriach: " . count($prod) . " | do uzupelnienia: $ile | juz maja te zdjecia: $pom | pominiete (bez wlasnych zdjec): $bez" . ($zapis ? '' : "\nPodglad - nic nie zmieniono. Zapis: dopisz tak") . "\n";
