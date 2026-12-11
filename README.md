@@ -55,7 +55,7 @@ Zmiana frazy kluczowej = sprawdzić i poprawić WSZYSTKIE powyższe miejsca nara
 
 ## Blog angielski (https://www.patery.com.pl/en/blog/)
 
-- Osobny WordPress (Cloudways: blog-en, baza ppnnyyuthq), podłączony do widoku sklepu „en” modułem `Patery_FishPigStoreDb` (`sklep/modul`).
+- Osobny WordPress (Cloudways: aplikacja blog-en), podłączony do widoku sklepu „en” modułem `Patery_FishPigStoreDb` (`sklep/modul`).
 - Wpisy w `wpisy-en/<slug>/` (post.json + tresc.html). Cron na serwerze blog-en: `blog-sync.sh wpisy-en en` – tworzy SZKICE.
 - post.json EN: `"kategoria"` (nazwa, np. "Guides"), `"featured": {"url": ...}` (zdjęcie z adresu), `"pl_url"` (polski odpowiednik – do hreflang).
 - Linki do produktów i kategorii: tylko adresy `/en/...` z `sklep/mapa-en.json`; tylko produkty z ilością ≥ 1 w źródle „polski”. Produktów z 0 szt. nie linkujemy i nie opisujemy (bez zamienników).
