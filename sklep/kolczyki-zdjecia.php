@@ -8,6 +8,7 @@
 //   php ../private_html/kolczyki-zdjecia.php 12,34            -> podglad dla kategorii 12 i 34 (z podkategoriami) (NIC NIE ZMIENIA)
 //   php ../private_html/kolczyki-zdjecia.php 12,34 tak        -> zapis (lista dodanych wpisow w private_html)
 //   php ../private_html/kolczyki-zdjecia.php cofnij           -> usuwa wpisy galerii dodane ostatnim zapisem
+//   zamiast ID kategorii: wszystkie -> wszystkie produkty sklepu; srebro (nazwa ze "srebr", bez "zlot") dostaje wersje biala
 $ZDJ = [ // kolejnosc = kolejnosc w galerii
     ['plik' => 'dedykacje-do-grawerowania-zlota-tabliczka.jpg', 'alt' => '%s – przykładowe dedykacje do grawerowania na tabliczce'],
     ['plik' => 'zlota-tabliczka-z-grawerem-dedykacji.jpg',      'alt' => '%s – złota tabliczka z grawerowaną dedykacją'],
@@ -46,15 +47,17 @@ if ($a1 === '') {
 
 // pliki zrodlowe
 foreach (array_merge($ZDJ, $ZDJ_BIALE) as $z) if (!is_file("$src/{$z['plik']}")) exit("BRAK pliku $src/{$z['plik']} - najpierw pobierz zdjecia\n");
-$kat = array_filter(array_map('intval', explode(',', $a1)));
+$kat = $a1 === 'wszystkie' ? [] : array_filter(array_map('intval', explode(',', $a1)));
 $wszystkie = [];
 foreach ($kat as $k) {
     $s = $p->prepare("SELECT entity_id FROM {$x}catalog_category_entity WHERE entity_id=? OR path LIKE ?"); $s->execute([$k, "%/$k/%"]);
     foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $id) $wszystkie[$id] = 1;
 }
 $in = implode(',', array_keys($wszystkie)) ?: '0';
-echo "Kategorie (z podkategoriami): $in\n";
-$prod = $p->query("SELECT DISTINCT e.entity_id, e.$rel AS rid, e.sku FROM {$x}catalog_category_product cp JOIN {$x}catalog_product_entity e ON e.entity_id=cp.product_id WHERE cp.category_id IN ($in) ORDER BY e.entity_id")->fetchAll(PDO::FETCH_ASSOC);
+echo $a1 === 'wszystkie' ? "Zakres: WSZYSTKIE produkty sklepu\n" : "Kategorie (z podkategoriami): $in\n";
+$prod = $a1 === 'wszystkie'
+    ? $p->query("SELECT e.entity_id, e.$rel AS rid, e.sku FROM {$x}catalog_product_entity e ORDER BY e.entity_id")->fetchAll(PDO::FETCH_ASSOC)
+    : $p->query("SELECT DISTINCT e.entity_id, e.$rel AS rid, e.sku FROM {$x}catalog_category_product cp JOIN {$x}catalog_product_entity e ON e.entity_id=cp.product_id WHERE cp.category_id IN ($in) ORDER BY e.entity_id")->fetchAll(PDO::FETCH_ASSOC);
 $sN = $p->prepare("SELECT value FROM {$x}catalog_product_entity_varchar WHERE $rel=? AND attribute_id=? AND store_id IN (0,1) ORDER BY store_id DESC LIMIT 1");
 $sJest = $p->prepare("SELECT COUNT(*) FROM {$x}catalog_product_entity_media_gallery g JOIN {$x}catalog_product_entity_media_gallery_value_to_entity t ON t.value_id=g.value_id WHERE t.$kol=? AND g.value=?");
 $sMax = $p->prepare("SELECT COALESCE(MAX(v.position),0) AS mx, COUNT(DISTINCT v.value_id) AS ile FROM {$x}catalog_product_entity_media_gallery_value v JOIN {$x}catalog_product_entity_media_gallery g ON g.value_id=v.value_id WHERE v.$kol=? AND g.media_type='image' AND g.value NOT IN ('/d/e/dedykacje-do-grawerowania-zlota-tabliczka.jpg','/z/l/zlota-tabliczka-z-grawerem-dedykacji.jpg','/c/z/czerwone-pudelko-prezentowe-z-grawerem.jpg','/d/e/dedykacje-do-grawerowania-biale-zloto-tabliczka.jpg')");
@@ -88,15 +91,17 @@ if ($zapis) {
     $insV = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value (value_id, store_id, $kol, label, position, disabled) VALUES (?,0,?,?,?,0)");
     $insT = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value_to_entity (value_id, $kol) VALUES (?,?)");
 }
-$dodane = []; $ile = 0; $pom = 0; $bez = 0; $bezPokaz = 0; $nZ = 0; $nB = 0; $nBnazwa = 0; $nOpis = 0; $nOpisPok = 0; $nBopis = 0; $pokZ = 0; $pokB = 0; $rozklad = [];
+$dodane = []; $ile = 0; $pom = 0; $bez = 0; $bezPokaz = 0; $nZ = 0; $nB = 0; $nBnazwa = 0; $nOpis = 0; $nOpisPok = 0; $nBopis = 0; $nSreb = 0; $przSreb = []; $przZ = []; $pokZ = 0; $pokB = 0; $rozklad = [];
 foreach ($prod as $r) {
     $sN->execute([$r['rid'], $aNameP]); $nazwa = trim(preg_replace('~\s+~', ' ', (string)$sN->fetchColumn())); if ($nazwa === '') $nazwa = 'Złote kolczyki ' . $r['sku'];
     $sMax->execute([$r['rid']]); $mm = $sMax->fetch(PDO::FETCH_ASSOC); $maZdjec = (int)$mm['ile'];
     if ($maZdjec === 0) { $bez++; if ($bezPokaz++ < 5) echo "  POMIJAM {$r['sku']} - produkt nie ma wlasnych zdjec\n"; continue; }
     $pos = max((int)$mm['mx'], $maZdjec); // za wszystkimi istniejacymi, takze gdy maja pozycje 0/puste
     $kl = $kolor($r['rid']); $biale = $czyBiale($kl, $nazwa);
+    $srebro = !$biale && (bool)preg_match('~srebr~iu', $nazwa) && !preg_match('~z[łl]ot~iu', $nazwa);
+    if ($srebro) { $biale = true; $nSreb++; if (count($przSreb) < 6) $przSreb[] = $nazwa; }
     if (!$biale && $kl === '') { $fr = $opisBiale($r['rid']); if ($fr !== '') { $nOpis++; if ($nOpisPok++ < 25) echo "  OPIS-BIALE {$r['sku']} | $nazwa | ...$fr...\n"; if ($zOpisu) { $biale = true; $nBopis++; } } } $rozklad[$kl === '' ? '(brak - decyduje nazwa)' : $kl] = ($rozklad[$kl === '' ? '(brak - decyduje nazwa)' : $kl] ?? 0) + 1;
-    if ($biale) { $nB++; if ($kl === '') $nBnazwa++; } else { $nZ++; }
+    if ($biale) { $nB++; if ($kl === '' && !$srebro) $nBnazwa++; } else { $nZ++; if (mt_rand(1, 100) <= 3 && count($przZ) < 12) $przZ[] = $nazwa; }
     $zestaw = $biale ? $ZDJ_BIALE : $ZDJ; $pokaz = $biale ? $pokB : $pokZ;
     $nowe = 0;
     foreach ($zestaw as $z) {
@@ -116,5 +121,7 @@ foreach ($prod as $r) {
 if ($zapis && $dodane) { $f = "$priv/kolczyki-zdjecia-dodane-" . date('Ymd-His') . '.json'; file_put_contents($f, json_encode($dodane)); echo "\nZapisano. Lista dodanych wpisow: $f\n"; }
 arsort($rozklad); echo "\nKolor zlota (atrybut) -> liczba produktow:\n"; foreach ($rozklad as $k => $n) echo "  $k: $n\n";
 echo "\nZolte i inne (3 zdjecia): $nZ | Biale (1 zdjecie): $nB" . (($nBnazwa - $nBopis) ? " (w tym " . ($nBnazwa - $nBopis) . " rozpoznanych po nazwie)" : '') . ($nBopis ? " (w tym $nBopis rozpoznanych po opisie)" : '') . "\n";
+echo "W tym srebro (1 zdjecie, jak biale): $nSreb" . ($przSreb ? "  np. " . implode(' | ', $przSreb) : '') . "\n";
+echo "Losowe przyklady ZOLTE (3 zdjecia): " . implode(' | ', $przZ) . "\n";
 echo "Zolte wg nazwy, ale opis mowi o bialym zlocie: $nOpis" . ($zOpisu ? " (z opcja 'opisy' licza sie jako BIALE)" : " (licza sie jako ZOLTE; aby liczyc je jako BIALE dopisz: opisy)") . "\n";
 echo "Produktow w kategoriach: " . count($prod) . " | do uzupelnienia: $ile | juz maja te zdjecia: $pom | pominiete (bez wlasnych zdjec): $bez" . ($zapis ? '' : "\nPodglad - nic nie zmieniono. Zapis: dopisz tak") . "\n";
