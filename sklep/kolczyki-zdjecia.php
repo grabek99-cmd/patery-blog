@@ -1,5 +1,7 @@
 <?php
-// kolczyki-zdjecia.php - dodaje 3 te same zdjecia (dedykacje, tabliczka, pudelko) na KONIEC galerii produktow z wybranych kategorii.
+// kolczyki-zdjecia.php - dodaje te same zdjecia na KONIEC galerii produktow z wybranych kategorii:
+//   zolte (i kazde inne niz biale) zloto: 3 zdjecia (dedykacje na zlotej tabliczce, tabliczka, pudelko)
+//   biale zloto (atrybut kolor_zlota, gdy pusty - nazwa): 1 zdjecie (dedykacje na bialej tabliczce)
 // Pliki trafiaja do pub/media/catalog/product raz (wspolne), kazdy produkt dostaje wlasny wpis galerii z wlasnym ALT (nazwa produktu).
 // Uruchamiane w public_html sklepu (pliki zdjec w ../private_html/zdjecia-kolczyki/):
 //   php ../private_html/kolczyki-zdjecia.php                 -> lista kategorii z "kolczyk" w nazwie (NIC NIE ZMIENIA)
@@ -10,6 +12,9 @@ $ZDJ = [ // kolejnosc = kolejnosc w galerii
     ['plik' => 'dedykacje-do-grawerowania-zlota-tabliczka.jpg', 'alt' => '%s – przykładowe dedykacje do grawerowania na tabliczce'],
     ['plik' => 'zlota-tabliczka-z-grawerem-dedykacji.jpg',      'alt' => '%s – złota tabliczka z grawerowaną dedykacją'],
     ['plik' => 'czerwone-pudelko-prezentowe-z-grawerem.jpg',     'alt' => '%s – czerwone pudełko prezentowe z grawerem'],
+];
+$ZDJ_BIALE = [
+    ['plik' => 'dedykacje-do-grawerowania-biale-zloto-tabliczka.jpg', 'alt' => '%s – przykładowe dedykacje do grawerowania na tabliczce'],
 ];
 $e = include getcwd() . '/app/etc/env.php'; $d = $e['db']['connection']['default']; $x = $e['db']['table_prefix'] ?? '';
 $p = new PDO('mysql:host=' . $d['host'] . ';dbname=' . $d['dbname'] . ';charset=utf8mb4', $d['username'], $d['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -40,7 +45,7 @@ if ($a1 === '') {
 }
 
 // pliki zrodlowe
-foreach ($ZDJ as $z) if (!is_file("$src/{$z['plik']}")) exit("BRAK pliku $src/{$z['plik']} - najpierw pobierz zdjecia\n");
+foreach (array_merge($ZDJ, $ZDJ_BIALE) as $z) if (!is_file("$src/{$z['plik']}")) exit("BRAK pliku $src/{$z['plik']} - najpierw pobierz zdjecia\n");
 $kat = array_filter(array_map('intval', explode(',', $a1)));
 $wszystkie = [];
 foreach ($kat as $k) {
@@ -52,27 +57,44 @@ echo "Kategorie (z podkategoriami): $in\n";
 $prod = $p->query("SELECT DISTINCT e.entity_id, e.$rel AS rid, e.sku FROM {$x}catalog_category_product cp JOIN {$x}catalog_product_entity e ON e.entity_id=cp.product_id WHERE cp.category_id IN ($in) ORDER BY e.entity_id")->fetchAll(PDO::FETCH_ASSOC);
 $sN = $p->prepare("SELECT value FROM {$x}catalog_product_entity_varchar WHERE $rel=? AND attribute_id=? AND store_id IN (0,1) ORDER BY store_id DESC LIMIT 1");
 $sJest = $p->prepare("SELECT COUNT(*) FROM {$x}catalog_product_entity_media_gallery g JOIN {$x}catalog_product_entity_media_gallery_value_to_entity t ON t.value_id=g.value_id WHERE t.$kol=? AND g.value=?");
-$sMax = $p->prepare("SELECT COALESCE(MAX(v.position),0) AS mx, COUNT(DISTINCT v.value_id) AS ile FROM {$x}catalog_product_entity_media_gallery_value v JOIN {$x}catalog_product_entity_media_gallery g ON g.value_id=v.value_id WHERE v.$kol=? AND g.media_type='image' AND g.value NOT IN ('/d/e/dedykacje-do-grawerowania-zlota-tabliczka.jpg','/z/l/zlota-tabliczka-z-grawerem-dedykacji.jpg','/c/z/czerwone-pudelko-prezentowe-z-grawerem.jpg')");
+$sMax = $p->prepare("SELECT COALESCE(MAX(v.position),0) AS mx, COUNT(DISTINCT v.value_id) AS ile FROM {$x}catalog_product_entity_media_gallery_value v JOIN {$x}catalog_product_entity_media_gallery g ON g.value_id=v.value_id WHERE v.$kol=? AND g.media_type='image' AND g.value NOT IN ('/d/e/dedykacje-do-grawerowania-zlota-tabliczka.jpg','/z/l/zlota-tabliczka-z-grawerem-dedykacji.jpg','/c/z/czerwone-pudelko-prezentowe-z-grawerem.jpg','/d/e/dedykacje-do-grawerowania-biale-zloto-tabliczka.jpg')");
+// kolor zlota: atrybut kolor_zlota (select lub multiselect) -> etykiety opcji
+$sAK = $p->prepare("SELECT attribute_id, backend_type FROM {$x}eav_attribute WHERE attribute_code='kolor_zlota' AND entity_type_id=?"); $sAK->execute([$tP]); $ak = $sAK->fetch(PDO::FETCH_ASSOC);
+$opcje = [];
+if ($ak) { foreach ($p->query("SELECT o.option_id, v.value FROM {$x}eav_attribute_option o JOIN {$x}eav_attribute_option_value v ON v.option_id=o.option_id AND v.store_id=0 WHERE o.attribute_id=" . (int)$ak['attribute_id']) as $o) $opcje[$o['option_id']] = $o['value']; }
+$sKol = $ak ? $p->prepare("SELECT value FROM {$x}catalog_product_entity_" . ($ak['backend_type'] === 'varchar' ? 'varchar' : 'int') . " WHERE $rel=? AND attribute_id=? AND store_id IN (0,1) ORDER BY store_id DESC LIMIT 1") : null;
+$kolor = function ($rid) use ($sKol, $ak, $opcje) {
+    if (!$sKol) return ''; $sKol->execute([$rid, $ak['attribute_id']]); $v = (string)$sKol->fetchColumn(); if ($v === '') return '';
+    return implode(' + ', array_map(function ($id) use ($opcje) { return $opcje[trim($id)] ?? ('opcja ' . trim($id)); }, explode(',', $v)));
+};
+$czyBiale = function ($kol, $nazwa) {
+    $inne = '~(żółt|zolt|różow|rozow|czerwon|dwukolor|dwu-kolor|trójkolor|trzykolor|tricolor|bicolor)~iu';
+    if ($kol !== '') return (bool)preg_match('~bia[łl]~iu', $kol) && !preg_match($inne, $kol);
+    return (bool)preg_match('~bia[łl]\w*\s+z[łl]o~iu', $nazwa) && !preg_match($inne, $nazwa);
+};
 $sciezka = function ($plik) { return '/' . $plik[0] . '/' . $plik[1] . '/' . $plik; };
 $zapis = $a2 === 'tak';
 if ($zapis) {
-    foreach ($ZDJ as $z) { $cel = $media . $sciezka($z['plik']); if (!is_dir(dirname($cel))) mkdir(dirname($cel), 0775, true); if (!is_file($cel)) copy("$src/{$z['plik']}", $cel); }
+    foreach (array_merge($ZDJ, $ZDJ_BIALE) as $z) { $cel = $media . $sciezka($z['plik']); if (!is_dir(dirname($cel))) mkdir(dirname($cel), 0775, true); if (!is_file($cel)) copy("$src/{$z['plik']}", $cel); }
     $insG = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery (attribute_id, value, media_type, disabled) VALUES (?,?, 'image', 0)");
     $insV = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value (value_id, store_id, $kol, label, position, disabled) VALUES (?,0,?,?,?,0)");
     $insT = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value_to_entity (value_id, $kol) VALUES (?,?)");
 }
-$dodane = []; $ile = 0; $pom = 0; $pokaz = 0; $bez = 0; $bezPokaz = 0;
+$dodane = []; $ile = 0; $pom = 0; $bez = 0; $bezPokaz = 0; $nZ = 0; $nB = 0; $nBnazwa = 0; $pokZ = 0; $pokB = 0; $rozklad = [];
 foreach ($prod as $r) {
     $sN->execute([$r['rid'], $aNameP]); $nazwa = trim(preg_replace('~\s+~', ' ', (string)$sN->fetchColumn())); if ($nazwa === '') $nazwa = 'Złote kolczyki ' . $r['sku'];
     $sMax->execute([$r['rid']]); $mm = $sMax->fetch(PDO::FETCH_ASSOC); $maZdjec = (int)$mm['ile'];
     if ($maZdjec === 0) { $bez++; if ($bezPokaz++ < 5) echo "  POMIJAM {$r['sku']} - produkt nie ma wlasnych zdjec\n"; continue; }
     $pos = max((int)$mm['mx'], $maZdjec); // za wszystkimi istniejacymi, takze gdy maja pozycje 0/puste
+    $kl = $kolor($r['rid']); $biale = $czyBiale($kl, $nazwa); $rozklad[$kl === '' ? '(brak - decyduje nazwa)' : $kl] = ($rozklad[$kl === '' ? '(brak - decyduje nazwa)' : $kl] ?? 0) + 1;
+    if ($biale) { $nB++; if ($kl === '') $nBnazwa++; } else { $nZ++; }
+    $zestaw = $biale ? $ZDJ_BIALE : $ZDJ; $pokaz = $biale ? $pokB : $pokZ;
     $nowe = 0;
-    foreach ($ZDJ as $z) {
+    foreach ($zestaw as $z) {
         $plik = $sciezka($z['plik']);
         $sJest->execute([$r['rid'], $plik]); if ($sJest->fetchColumn()) { continue; }
         $alt = mb_substr(sprintf($z['alt'], $nazwa), 0, 250); $pos++; $nowe++;
-        if ($pokaz < 6) { echo "  {$r['sku']} (ma $maZdjec zdj.) | poz. $pos | $plik | ALT: $alt\n"; }
+        if ($pokaz < 3) { echo "  " . ($biale ? 'BIALE' : 'ZOLTE') . " {$r['sku']} [kolor: " . ($kl ?: '-') . "] (ma $maZdjec zdj.) | poz. $pos | $plik | ALT: $alt\n"; }
         if ($zapis) {
             $p->beginTransaction();
             $insG->execute([$aGal, $plik]); $vid = (int)$p->lastInsertId();
@@ -80,7 +102,9 @@ foreach ($prod as $r) {
             $p->commit(); $dodane[] = $vid;
         }
     }
-    if ($nowe) { $ile++; $pokaz++; } else { $pom++; }
+    if ($nowe) { $ile++; if ($biale) $pokB++; else $pokZ++; } else { $pom++; }
 }
 if ($zapis && $dodane) { $f = "$priv/kolczyki-zdjecia-dodane-" . date('Ymd-His') . '.json'; file_put_contents($f, json_encode($dodane)); echo "\nZapisano. Lista dodanych wpisow: $f\n"; }
-echo "\nProduktow w kategoriach: " . count($prod) . " | do uzupelnienia: $ile | juz maja te zdjecia: $pom | pominiete (bez wlasnych zdjec): $bez" . ($zapis ? '' : "\nPodglad - nic nie zmieniono. Zapis: dopisz tak") . "\n";
+arsort($rozklad); echo "\nKolor zlota (atrybut) -> liczba produktow:\n"; foreach ($rozklad as $k => $n) echo "  $k: $n\n";
+echo "\nZolte i inne (3 zdjecia): $nZ | Biale (1 zdjecie): $nB" . ($nBnazwa ? " (w tym $nBnazwa rozpoznanych po nazwie)" : '') . "\n";
+echo "Produktow w kategoriach: " . count($prod) . " | do uzupelnienia: $ile | juz maja te zdjecia: $pom | pominiete (bez wlasnych zdjec): $bez" . ($zapis ? '' : "\nPodglad - nic nie zmieniono. Zapis: dopisz tak") . "\n";
