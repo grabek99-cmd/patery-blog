@@ -52,7 +52,7 @@ echo "Kategorie (z podkategoriami): $in\n";
 $prod = $p->query("SELECT DISTINCT e.entity_id, e.$rel AS rid, e.sku FROM {$x}catalog_category_product cp JOIN {$x}catalog_product_entity e ON e.entity_id=cp.product_id WHERE cp.category_id IN ($in) ORDER BY e.entity_id")->fetchAll(PDO::FETCH_ASSOC);
 $sN = $p->prepare("SELECT value FROM {$x}catalog_product_entity_varchar WHERE $rel=? AND attribute_id=? AND store_id IN (0,1) ORDER BY store_id DESC LIMIT 1");
 $sJest = $p->prepare("SELECT COUNT(*) FROM {$x}catalog_product_entity_media_gallery g JOIN {$x}catalog_product_entity_media_gallery_value_to_entity t ON t.value_id=g.value_id WHERE t.$kol=? AND g.value=?");
-$sMax = $p->prepare("SELECT COALESCE(MAX(position),0) FROM {$x}catalog_product_entity_media_gallery_value WHERE $kol=?");
+$sMax = $p->prepare("SELECT COALESCE(MAX(v.position),0) AS mx, COUNT(DISTINCT v.value_id) AS ile FROM {$x}catalog_product_entity_media_gallery_value v JOIN {$x}catalog_product_entity_media_gallery g ON g.value_id=v.value_id WHERE v.$kol=? AND g.media_type='image' AND g.value NOT IN ('/d/e/dedykacje-do-grawerowania-zlota-tabliczka.jpg','/z/l/zlota-tabliczka-z-grawerem-dedykacji.jpg','/c/z/czerwone-pudelko-prezentowe-z-grawerem.jpg')");
 $sciezka = function ($plik) { return '/' . $plik[0] . '/' . $plik[1] . '/' . $plik; };
 $zapis = $a2 === 'tak';
 if ($zapis) {
@@ -61,16 +61,18 @@ if ($zapis) {
     $insV = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value (value_id, store_id, $kol, label, position, disabled) VALUES (?,0,?,?,?,0)");
     $insT = $p->prepare("INSERT INTO {$x}catalog_product_entity_media_gallery_value_to_entity (value_id, $kol) VALUES (?,?)");
 }
-$dodane = []; $ile = 0; $pom = 0; $pokaz = 0;
+$dodane = []; $ile = 0; $pom = 0; $pokaz = 0; $bez = 0; $bezPokaz = 0;
 foreach ($prod as $r) {
-    $sN->execute([$r['rid'], $aNameP]); $nazwa = trim(preg_replace('~\s+~', ' ', (string)$sN->fetchColumn()));
-    $sMax->execute([$r['rid']]); $pos = (int)$sMax->fetchColumn();
+    $sN->execute([$r['rid'], $aNameP]); $nazwa = trim(preg_replace('~\s+~', ' ', (string)$sN->fetchColumn())); if ($nazwa === '') $nazwa = 'Złote kolczyki ' . $r['sku'];
+    $sMax->execute([$r['rid']]); $mm = $sMax->fetch(PDO::FETCH_ASSOC); $maZdjec = (int)$mm['ile'];
+    if ($maZdjec === 0) { $bez++; if ($bezPokaz++ < 5) echo "  POMIJAM {$r['sku']} - produkt nie ma wlasnych zdjec\n"; continue; }
+    $pos = max((int)$mm['mx'], $maZdjec); // za wszystkimi istniejacymi, takze gdy maja pozycje 0/puste
     $nowe = 0;
     foreach ($ZDJ as $z) {
         $plik = $sciezka($z['plik']);
         $sJest->execute([$r['rid'], $plik]); if ($sJest->fetchColumn()) { continue; }
         $alt = mb_substr(sprintf($z['alt'], $nazwa), 0, 250); $pos++; $nowe++;
-        if ($pokaz < 6) { echo "  {$r['sku']} | poz. $pos | $plik | ALT: $alt\n"; }
+        if ($pokaz < 6) { echo "  {$r['sku']} (ma $maZdjec zdj.) | poz. $pos | $plik | ALT: $alt\n"; }
         if ($zapis) {
             $p->beginTransaction();
             $insG->execute([$aGal, $plik]); $vid = (int)$p->lastInsertId();
@@ -81,4 +83,4 @@ foreach ($prod as $r) {
     if ($nowe) { $ile++; $pokaz++; } else { $pom++; }
 }
 if ($zapis && $dodane) { $f = "$priv/kolczyki-zdjecia-dodane-" . date('Ymd-His') . '.json'; file_put_contents($f, json_encode($dodane)); echo "\nZapisano. Lista dodanych wpisow: $f\n"; }
-echo "\nProduktow w kategoriach: " . count($prod) . " | do uzupelnienia: $ile | juz maja te zdjecia: $pom" . ($zapis ? '' : "\nPodglad - nic nie zmieniono. Zapis: dopisz tak") . "\n";
+echo "\nProduktow w kategoriach: " . count($prod) . " | do uzupelnienia: $ile | juz maja te zdjecia: $pom | pominiete (bez wlasnych zdjec): $bez" . ($zapis ? '' : "\nPodglad - nic nie zmieniono. Zapis: dopisz tak") . "\n";
