@@ -1,0 +1,69 @@
+<?php
+// swieta-home.php - swiateczny baner na gorze strony glownej (strona CMS ustawiona jako home dla sklepu PL).
+// Baner wstawiany miedzy znaczniki <!-- swieta-start --> ... <!-- swieta-end -->, reszta strony bez zmian.
+// Uruchamiane w public_html sklepu:
+//   php ../private_html/swieta-home.php patery          -> podglad (NIC NIE ZMIENIA): ktora strona, jej poczatek, baner
+//   php ../private_html/swieta-home.php patery tak      -> wstawia baner (kopia strony w private_html) + odswieza strone glowna w Varnishu
+//   php ../private_html/swieta-home.php cofnij          -> usuwa baner (zostawia reszte strony)
+$sklep = $argv[1] ?? ''; $tryb = $argv[2] ?? ($sklep === 'cofnij' ? 'cofnij' : '');
+$BANERY = [
+ 'patery' => ['naglowek' => 'Srebrny prezent na Boże Narodzenie 2026',
+              'tekst' => 'Ramki, kieliszki, świeczniki i sztućce ze srebra 925 – prezenty, które zostają na pokolenia. Grawer na życzenie.',
+              'przycisk' => 'Zobacz pomysły na prezent', 'link' => '/blog/prezent-na-boze-narodzenie-2026/'],
+ 'superpromocja' => ['naglowek' => 'Złoty prezent na Boże Narodzenie 2026',
+              'tekst' => 'Złota biżuteria na prezent – przy zamówieniu dodaj grawerowaną tabliczkę z własną dedykacją.',
+              'przycisk' => '', 'link' => ''],
+];
+$e = include getcwd() . '/app/etc/env.php'; $d = $e['db']['connection']['default']; $x = $e['db']['table_prefix'] ?? '';
+$p = new PDO('mysql:host=' . $d['host'] . ';dbname=' . $d['dbname'] . ';charset=utf8mb4', $d['username'], $d['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$priv = dirname(getcwd()) . '/private_html';
+// strona glowna sklepu PL (store 1): konfiguracja store -> website -> default
+$cfg = function ($path) use ($p, $x) {
+    $q = $p->prepare("SELECT value FROM {$x}core_config_data WHERE path=? AND ((scope='stores' AND scope_id=1) OR (scope='websites' AND scope_id=(SELECT website_id FROM {$x}store WHERE store_id=1)) OR (scope='default' AND scope_id=0))
+                      ORDER BY FIELD(scope,'stores','websites','default') LIMIT 1"); $q->execute([$path]); return $q->fetchColumn();
+};
+$home = (string)($cfg('web/default/cms_home_page') ?: 'home');
+[$ident, $hid] = array_pad(explode('|', $home, 2), 2, null);
+$col = $p->query("SHOW COLUMNS FROM {$x}cms_page LIKE 'row_id'")->fetch() ? 'row_id' : 'page_id';
+if ($hid) { $s = $p->prepare("SELECT page_id, $col AS rid, identifier, title, content FROM {$x}cms_page WHERE page_id=?"); $s->execute([$hid]); }
+else { $s = $p->prepare("SELECT c.page_id, c.$col AS rid, c.identifier, c.title, c.content FROM {$x}cms_page c LEFT JOIN {$x}cms_page_store ps ON ps.$col=c.$col WHERE c.identifier=? AND c.is_active=1 ORDER BY FIELD(ps.store_id,1,0) DESC LIMIT 1"); $s->execute([$ident]); }
+$pg = $s->fetch(PDO::FETCH_ASSOC); if (!$pg) exit("Nie znaleziono strony glownej ($home)\n");
+$re = '~<!-- swieta-start -->.*?<!-- swieta-end -->\s*~s';
+echo "Strona glowna: ID {$pg['page_id']} | {$pg['identifier']} | {$pg['title']} | dlugosc tresci: " . strlen($pg['content']) . "\n";
+echo "Ma juz baner: " . (preg_match($re, $pg['content']) ? 'TAK' : 'nie') . "\n";
+
+$zapisz = function ($nowa, $opis) use ($p, $x, $pg, $priv, $col) {
+    $f = "$priv/swieta-home-kopia-" . date('Ymd-His') . '.html'; file_put_contents($f, $pg['content']);
+    $p->prepare("UPDATE {$x}cms_page SET content=?, update_time=NOW() WHERE $col=?")->execute([$nowa, $pg['rid']]);
+    echo "$opis. Kopia poprzedniej tresci: $f\n";
+    try {
+        require_once getcwd() . '/app/bootstrap.php';
+        $om = \Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+        $tag = ['cms_p_' . (int)$pg['page_id']]; $om->get(\Magento\Framework\App\CacheInterface::class)->clean($tag);
+        $ok = $om->get(\Magento\CacheInvalidate\Model\PurgeCache::class)->sendPurgeRequest($tag);
+        echo "Odswiezenie strony glownej w Varnishu: " . ($ok ? 'OK' : 'nie wyslano (strona odswiezy sie w nocy)') . "\n";
+    } catch (\Throwable $t) { echo "Odswiezenie: nie udalo sie (" . $t->getMessage() . ") - strona odswiezy sie w nocy\n"; }
+};
+if ($tryb === 'cofnij') {
+    if (!preg_match($re, $pg['content'])) exit("Brak banera - nic do usuniecia\n");
+    $zapisz(preg_replace($re, '', $pg['content']), 'Usunieto baner swiateczny'); exit;
+}
+if (!isset($BANERY[$sklep])) exit("Podaj sklep: patery albo superpromocja\n");
+$b = $BANERY[$sklep];
+$h = fn($t) => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
+$platki = ''; foreach ([[4, 12, 22], [12, 62, 16], [22, 28, 13], [30, 80, 20], [48, 8, 15], [58, 70, 12], [70, 20, 18], [80, 52, 14], [90, 85, 17], [95, 35, 12], [40, 45, 11], [65, 90, 13]] as [$l, $t, $r])
+    $platki .= "<span aria-hidden=\"true\" style=\"position:absolute;left:$l%;top:$t%;font-size:{$r}px;color:rgba(255,255,255,.35);line-height:1;\">❄</span>";
+$btn = $b['przycisk'] ? "<a href=\"{$h($b['link'])}\" style=\"display:inline-block;margin-top:14px;padding:11px 26px;background:#e9c86a;color:#5a0a10;font-weight:700;text-decoration:none;border-radius:30px;letter-spacing:.3px;\">{$h($b['przycisk'])} →</a>" : '';
+$baner = "<!-- swieta-start -->\n<div style=\"position:relative;overflow:hidden;margin:0 0 28px;padding:30px 18px 28px;border-radius:14px;text-align:center;background:linear-gradient(135deg,#8c111c 0%,#5a0a10 100%);border:2px solid #d4ad54;box-shadow:0 6px 18px rgba(90,10,16,.25);\">"
+ . $platki
+ . "<div style=\"position:relative;font-size:26px;letter-spacing:10px;line-height:1;\" aria-hidden=\"true\">🎄⭐🎁</div>"
+ . "<p style=\"position:relative;margin:10px 0 4px;color:#e9c86a;font-style:italic;font-size:17px;\">Wesołych Świąt!</p>"
+ . "<h2 style=\"position:relative;margin:0 0 8px;color:#fdf6e7;font-size:clamp(22px,4vw,34px);line-height:1.2;font-weight:700;\">{$h($b['naglowek'])}</h2>"
+ . "<p style=\"position:relative;margin:0 auto;max-width:640px;color:#fdf6e7;font-size:16px;line-height:1.5;\">{$h($b['tekst'])}</p>"
+ . ($btn ? "<div style=\"position:relative;\">$btn</div>" : '')
+ . "</div>\n<!-- swieta-end -->\n";
+$nowa = preg_replace($re, '', $pg['content']); $nowa = $baner . $nowa;
+echo "\nPoczatek obecnej tresci strony (500 znakow):\n" . mb_substr(preg_replace($re, '', $pg['content']), 0, 500) . "\n";
+echo "\nBaner ($sklep): {$b['naglowek']} | " . ($b['przycisk'] ? "przycisk -> {$b['link']}" : 'bez przycisku') . "\n";
+if ($tryb !== 'tak') exit("\nPodglad - nic nie zmieniono. Wstawienie: dopisz tak\n");
+$zapisz($nowa, 'Wstawiono baner swiateczny');
