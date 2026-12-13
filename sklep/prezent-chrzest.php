@@ -5,6 +5,7 @@
 //  2) ukrywa w galerii ogolna grafike "wzory-tekstow-grawerowanej-tabliczki.jpg" (zastapiona wzorami na chrzest)
 //   php ../private_html/prezent-chrzest.php          -> podglad (NIC NIE ZMIENIA)
 //   php ../private_html/prezent-chrzest.php tak      -> zapis
+//   php ../private_html/prezent-chrzest.php kat=122,162 [dodaj=SKU1,SKU2] [tak]  -> tylko wybrane kategorie, dodatkowe SKU jako srebrne
 //   php ../private_html/prezent-chrzest.php cofnij   -> cofa ostatni zapis
 $KAT = 43; $EN = 4;
 $ZDJ = [
@@ -28,7 +29,8 @@ if ($tryb === 'cofnij') {
     rename($f, "$f.cofniete"); exit("Usunieto zdjec: $n, przywrocono ogolna grafike: " . count($j['ukryte']) . "\n");
 }
 foreach ($ZDJ as $z) if (!is_file("$src/{$z['plik']}")) exit("BRAK pliku $src/{$z['plik']} - najpierw pobierz zdjecia\n");
-$kat = $p->query("SELECT entity_id FROM catalog_category_entity WHERE entity_id=$KAT OR path LIKE '%/$KAT/%'")->fetchAll(PDO::FETCH_COLUMN);
+$kk = [$KAT]; $plus = []; foreach ($args as $a) { if (preg_match('~^kat=([0-9,]+)$~', $a, $m)) $kk = array_filter(array_map('intval', explode(',', $m[1]))); if (preg_match('~^dodaj=(.+)$~', $a, $m)) $plus = explode(',', strtoupper($m[1])); }
+$kat = []; foreach ($kk as $K) foreach ($p->query("SELECT entity_id FROM catalog_category_entity WHERE entity_id=$K OR path LIKE '%/$K/%'")->fetchAll(PDO::FETCH_COLUMN) as $x) $kat[$x] = $x;
 $prod = $p->query("SELECT DISTINCT e.entity_id, e.sku, (SELECT value FROM catalog_product_entity_varchar WHERE entity_id=e.entity_id AND attribute_id=$NM AND store_id=0) pl,
    (SELECT value FROM catalog_product_entity_varchar WHERE entity_id=e.entity_id AND attribute_id=$NM AND store_id=$EN) en
   FROM catalog_category_product cp JOIN catalog_product_entity e ON e.entity_id=cp.product_id
@@ -37,10 +39,14 @@ $prod = $p->query("SELECT DISTINCT e.entity_id, e.sku, (SELECT value FROM catalo
 $srebrne = []; $pom = [];
 foreach ($prod as $r) {
     $n = (string)$r['pl'];
-    if (preg_match('~srebr|925~iu', $n) && !preg_match('~posrebrz|platerow|silver.?plated|róg obfito|rog obfito|bucik~iu', $n)) $srebrne[] = $r; else $pom[] = $r;
+    if (in_array(strtoupper($r['sku']), $plus, true) || (preg_match('~srebr|925~iu', $n) && !preg_match('~posrebrz|platerow|silver.?plated|róg obfito|rog obfito|bucik~iu', $n))) $srebrne[] = $r; else $pom[] = $r;
 }
-echo "Wlaczonych w kategorii $KAT: " . count($prod) . " | SREBRNE: " . count($srebrne) . " | pominiete: " . count($pom) . "\nPrzyklady pominietych:\n";
-foreach (array_slice($pom, 0, 12) as $r) echo "  - {$r['sku']} | " . mb_substr((string)$r['pl'], 0, 60) . "\n";
+echo "Kategorie: " . implode(',', $kk) . " (z podkategoriami) | wlaczonych: " . count($prod) . " | SREBRNE: " . count($srebrne) . " | pominiete: " . count($pom) . "\n";
+$niePosr = array_filter($pom, fn($r) => !preg_match('~posrebrz|platerow~iu', (string)$r['pl']));
+echo "Pominiete NIE-posrebrzane (sprawdz, czy to nie srebro - mozna dodac: dodaj=SKU1,SKU2): " . count($niePosr) . "\n";
+foreach ($niePosr as $r) echo "  ? {$r['sku']} | " . mb_substr((string)$r['pl'], 0, 70) . "\n";
+$sl = []; foreach ($srebrne as $r) if (preg_match('~komuni|wieczerz|rodzina|macierzy|bierzmow|slub|ślub~iu', (string)$r['pl'])) $sl[] = $r;
+echo "Srebrne, ale NIE na chrzest (komunia, Ostatnia Wieczerza, Swieta Rodzina...): " . count($sl) . "\n"; foreach (array_slice($sl, 0, 15) as $r) echo "  ! {$r['sku']} | " . mb_substr((string)$r['pl'], 0, 70) . "\n";
 $sc = fn($f) => '/' . $f[0] . '/' . $f[1] . '/' . $f;
 $sJ = $p->prepare("SELECT COUNT(*) FROM catalog_product_entity_media_gallery g JOIN catalog_product_entity_media_gallery_value_to_entity t ON t.value_id=g.value_id WHERE t.entity_id=? AND g.value=?");
 $sM = $p->prepare("SELECT COALESCE(MAX(v.position),0) mx, COUNT(*) ile FROM catalog_product_entity_media_gallery_value v JOIN catalog_product_entity_media_gallery g ON g.value_id=v.value_id WHERE v.entity_id=? AND v.store_id=0 AND g.value NOT LIKE '%wzory-tekstow%' AND g.value NOT LIKE '%chrzest%'");
