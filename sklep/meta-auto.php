@@ -49,6 +49,7 @@ foreach ($p->query("SELECT entity_id, store_id, value FROM catalog_product_entit
         $t = $n;
     }
     $t = preg_replace('~(?<=[.!?])\s+\S{1,15}$~u', '', rtrim($t, ' ,;:')); // ucieta koncowka typu "Re"
+    $t = mb_strtoupper(mb_substr($t, 0, 1)) . mb_substr($t, 1); // "kolczyki..." -> "Kolczyki..."
     if ($t !== $r['value']) $zmiany[] = ['typ' => 'D', 'id' => (int)$r['entity_id'], 'attr' => $MD, 'store' => (int)$r['store_id'], 'stara' => $r['value'], 'nowa' => $t];
 }
 $ileT = count(array_filter($zmiany, fn($z) => $z['typ'] === 'T')); $ileD = count($zmiany) - $ileT;
