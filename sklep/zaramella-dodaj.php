@@ -121,6 +121,6 @@ if ($nowe) {
     foreach (['catalog_product_attribute', 'catalog_product_price', 'catalog_product_category', 'cataloginventory_stock', 'inventory', 'catalogsearch_fulltext'] as $ix)
         try { $reg->get($ix)->reindexList($nowe); } catch (\Throwable $e) {}
     $tagi = []; foreach ($p->query("SELECT DISTINCT category_id FROM catalog_category_product WHERE product_id IN (" . implode(',', $nowe) . ")") as $r) $tagi[] = 'cat_c_' . (int)$r[0];
-    foreach (array_chunk($tagi, 100) as $ch) { $om->get(\Magento\CacheInvalidate\Model\PurgeCache::class)->sendPurgeRequest($ch); $om->get(\Magento\Framework\App\CacheInterface::class)->clean($ch); }
+    foreach (array_chunk($tagi, 100) as $ch) { try { $om->get(\Magento\CacheInvalidate\Model\PurgeCache::class)->sendPurgeRequest($ch); } catch (\Throwable $e) {} try { $om->get(\Magento\Framework\App\CacheInterface::class)->clean($ch); } catch (\Throwable $e) { echo "  (odswiezanie stron kategorii pominiete: " . $e->getMessage() . ")\n"; } }
 }
 echo "\n" . date('Y-m-d H:i') . " DODANO " . count($nowe) . " produktow, bledow: $bledy. Pozostalo: " . (count($do) - count($nowe)) . "\nPierwszy: https://www.patery.com.pl/" . ($nowe ? $p->query("SELECT request_path FROM url_rewrite WHERE entity_type='product' AND entity_id={$nowe[0]} AND store_id=1 AND redirect_type=0 LIMIT 1")->fetchColumn() : '') . "\n";
