@@ -3,7 +3,7 @@
 // wyciaga: nazwe, material, czas dostawy, opis, dane techniczne, zdjecia, kategorie. Na koniec pobiera plik JSON.
 (async () => {
   const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;top:10px;left:10px;z-index:999999;background:#c00;color:#fff;font:bold 22px Arial;padding:16px 22px;border-radius:8px;box-shadow:0 4px 20px #0008;max-width:700px';
+  box.style.cssText = 'white-space:normal;position:fixed;top:10px;left:10px;z-index:999999;background:#c00;color:#fff;font:bold 22px Arial;padding:16px 22px;border-radius:8px;box-shadow:0 4px 20px #0008;max-width:700px';
   box.id = 'claude_box'; document.body.appendChild(box);
   const pokaz = t => { box.textContent = 'CLAUDE: ' + t; console.log(t); };
   window.onerror = (m) => pokaz('BLAD: ' + m);
@@ -64,8 +64,15 @@
     await czekaj(400);
   }
   const nazwa = 'zaramella-' + location.pathname.replace(/[^a-z0-9]+/gi, '') + '.json';
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(wynik)], { type: 'application/json' }));
-  a.download = nazwa; document.body.appendChild(a); a.click();
-  pokaz('GOTOWE! Pobrano plik ' + nazwa + ' (' + wynik.length + ' produktow). Wyslij go do Claude.'); box.style.background = '#080';
+  window.claudeWynik = wynik;
+  const json = JSON.stringify(wynik);
+  pokaz('GOTOWE! Zebrano ' + wynik.length + ' produktow. Kliknij przycisk ponizej:'); box.style.background = '#080';
+  const btn = document.createElement('button'); btn.textContent = 'KOPIUJ DANE (potem wklej w rozmowie z Claude: Ctrl+V)';
+  btn.style.cssText = 'display:block;margin-top:12px;font:bold 20px Arial;padding:12px 18px;cursor:pointer;background:#fff;color:#080;border:0;border-radius:6px';
+  btn.onclick = async () => { try { await navigator.clipboard.writeText(json); btn.textContent = 'SKOPIOWANO ' + Math.round(json.length / 1024) + ' KB - teraz Ctrl+V w rozmowie z Claude'; } catch (e) { btn.textContent = 'Nie udalo sie skopiowac: ' + e; } };
+  const btn2 = document.createElement('button'); btn2.textContent = 'albo: ZAPISZ PLIK ' + nazwa;
+  btn2.style.cssText = btn.style.cssText;
+  btn2.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = nazwa; document.body.appendChild(a); a.click(); btn2.textContent = 'Zapisano ' + nazwa + ' w Pobranych'; };
+  box.appendChild(btn); box.appendChild(btn2);
   } catch (e) { pokaz('BLAD: ' + e); }
 })();
