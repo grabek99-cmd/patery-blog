@@ -31,8 +31,9 @@ $rows = $p->query("SELECT e.entity_id, e.sku, mt.store_id, mt.value
 $zmiany = []; $zostaja = [];
 foreach ($rows as $r) {
     $t = $r['value'];
-    $n = preg_replace(['~[.,]?\s*(Symbol\s*)?EAN\s*:?\s*\d{8,14}~iu', '~[-|,]?\s*Sklep\s+Jubilerski\s+Renata(\s+Pozna[nń])?~iu', '~[-|,]?\s*Renata\s+(Sklep\s+)?Pozna[nń]~iu', '~\s*\|?\s*Superpromocja\.pl~iu'], '', $t);
+    $n = preg_replace(['~[.,]?\s*(Symbol\s*)?EAN\s*:?\s*\d{8,14}~iu', '~[-|,.]?\s*Sklep\s+Jubilerski(\s+Renata)?(\s+Pozna[nń])?~iu', '~[-|,]?\s*Renata\s+(Sklep\s+)?Pozna[nń]~iu', '~\s*\|?\s*Superpromocja\.pl~iu'], '', $t);
     $n = trim(preg_replace('~\s{2,}~u', ' ', $n), " .,-|");
+    if (in_array($r['sku'], ['ROD-61194', 'ROD-61195', 'ROD-61196'])) $n = 'Złota przywieszka z turkusową emalią i masą perłową ' . $r['sku'];
     if (mb_strlen($n) > $MAX) { $zostaja[] = "{$r['sku']}: $t"; continue; }
     if (mb_strlen($n . $KON) <= $MAX) $n .= $KON;
     if ($n !== $t) $zmiany[] = ['id' => (int)$r['entity_id'], 'sku' => $r['sku'], 'store' => (int)$r['store_id'], 'stara' => $t, 'nowa' => $n];
