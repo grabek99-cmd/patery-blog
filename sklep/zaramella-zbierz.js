@@ -27,7 +27,6 @@
   if (typeof window.__build_filters__ === 'function' && window.jQuery) {
     for (let pg = 1; pg <= 200; pg++) {
       const data = window.__build_filters__(pg, { column: 'search_weight', direction: 'desc', results_per_page: 100 });
-      data.type = 'html';
       let odp = await new Promise(res => window.jQuery.ajax({ type: 'post', url: location.origin + '/products/filter', data: data, success: r => res(r), error: (x) => res('') }));
       const html = typeof odp === 'string' ? odp : ((odp && odp.products) || []).join('');
       const nowe = zbierzZ(new DOMParser().parseFromString(html, 'text/html'));
