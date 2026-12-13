@@ -28,7 +28,7 @@ $col = $p->query("SHOW COLUMNS FROM {$x}cms_page LIKE 'row_id'")->fetch() ? 'row
 if ($hid) { $s = $p->prepare("SELECT page_id, $col AS rid, identifier, title, content FROM {$x}cms_page WHERE page_id=?"); $s->execute([$hid]); }
 else { $s = $p->prepare("SELECT c.page_id, c.$col AS rid, c.identifier, c.title, c.content FROM {$x}cms_page c LEFT JOIN {$x}cms_page_store ps ON ps.$col=c.$col WHERE c.identifier=? AND c.is_active=1 ORDER BY FIELD(ps.store_id,1,0) DESC LIMIT 1"); $s->execute([$ident]); }
 $pg = $s->fetch(PDO::FETCH_ASSOC); if (!$pg) exit("Nie znaleziono strony glownej ($home)\n");
-$re = '~<!-- swieta-start -->.*?<!-- swieta-end -->\s*~s';
+$re = '~(<!-- swieta-start -->|&lt;!-- swieta-start --&gt;).*?(<!-- swieta-end -->|&lt;!-- swieta-end --&gt;)\s*~s';
 echo "Strona glowna: ID {$pg['page_id']} | {$pg['identifier']} | {$pg['title']} | dlugosc tresci: " . strlen($pg['content']) . "\n";
 echo "Ma juz baner: " . (preg_match($re, $pg['content']) ? 'TAK' : 'nie') . "\n";
 
@@ -54,7 +54,7 @@ $h = fn($t) => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
 $platki = ''; foreach ([[4, 12, 22], [12, 62, 16], [22, 28, 13], [30, 80, 20], [48, 8, 15], [58, 70, 12], [70, 20, 18], [80, 52, 14], [90, 85, 17], [95, 35, 12], [40, 45, 11], [65, 90, 13]] as [$l, $t, $r])
     $platki .= "<span aria-hidden=\"true\" style=\"position:absolute;left:$l%;top:$t%;font-size:{$r}px;color:rgba(255,255,255,.35);line-height:1;\">❄</span>";
 $btn = $b['przycisk'] ? "<a href=\"{$h($b['link'])}\" style=\"display:inline-block;margin-top:14px;padding:11px 26px;background:#e9c86a;color:#5a0a10;font-weight:700;text-decoration:none;border-radius:30px;letter-spacing:.3px;\">{$h($b['przycisk'])} →</a>" : '';
-$baner = "<!-- swieta-start -->\n<div style=\"position:relative;overflow:hidden;margin:0 0 28px;padding:30px 18px 28px;border-radius:14px;text-align:center;background:linear-gradient(135deg,#8c111c 0%,#5a0a10 100%);border:2px solid #d4ad54;box-shadow:0 6px 18px rgba(90,10,16,.25);\">"
+$baner = "<!-- swieta-start -->\n<div style=\"position:relative;overflow:hidden;margin:24px 0 28px;padding:30px 18px 28px;border-radius:14px;text-align:center;background:linear-gradient(135deg,#8c111c 0%,#5a0a10 100%);border:2px solid #d4ad54;box-shadow:0 6px 18px rgba(90,10,16,.25);\">"
  . $platki
  . "<div style=\"position:relative;font-size:26px;letter-spacing:10px;line-height:1;\" aria-hidden=\"true\">🎄⭐🎁</div>"
  . "<p style=\"position:relative;margin:10px 0 4px;color:#e9c86a;font-style:italic;font-size:17px;\">Wesołych Świąt!</p>"
@@ -62,7 +62,18 @@ $baner = "<!-- swieta-start -->\n<div style=\"position:relative;overflow:hidden;
  . "<p style=\"position:relative;margin:0 auto;max-width:640px;color:#fdf6e7;font-size:16px;line-height:1.5;\">{$h($b['tekst'])}</p>"
  . ($btn ? "<div style=\"position:relative;\">$btn</div>" : '')
  . "</div>\n<!-- swieta-end -->\n";
-$nowa = preg_replace($re, '', $pg['content']); $nowa = $baner . $nowa;
+$nowa = preg_replace($re, '', $pg['content']);
+// Motyw z przezroczystym menu na sliderze: baner wstawiamy POD sliderem (po pierwszym zamknieciu bloku ze sliderem).
+// Tresc Page Buildera (blok "html") trzyma kod jako &lt;...&gt; - wtedy baner tez zapisujemy w tej postaci.
+$pb = strpos($nowa, 'data-content-type="html"') !== false && strpos($nowa, '&lt;') !== false;
+$zSliderem = (bool)preg_match('~Slider[^}]*\}\}\s*(&lt;/div&gt;|</div>)~', $nowa);
+if ($zSliderem) $baner = str_replace(["<!-- swieta-start -->\n", "\n<!-- swieta-end -->"], ["<!-- swieta-start -->\n<div class=\"container\">", "</div>\n<!-- swieta-end -->"], $baner); // szerokosc jak reszta strony
+$wstaw = $pb ? htmlspecialchars($baner, ENT_NOQUOTES, 'UTF-8') : $baner;
+$gdzie = 'na samej gorze strony';
+if (preg_match('~Slider[^}]*\}\}\s*(&lt;/div&gt;|</div>)~', $nowa, $m, PREG_OFFSET_CAPTURE)) {
+    $poz = $m[1][1] + strlen($m[1][0]); $nowa = substr($nowa, 0, $poz) . "\n" . $wstaw . substr($nowa, $poz); $gdzie = 'pod sliderem';
+} else $nowa = $wstaw . $nowa;
+echo "Miejsce banera: $gdzie" . ($pb ? ' (Page Builder)' : '') . "\n";
 echo "\nPoczatek obecnej tresci strony (500 znakow):\n" . mb_substr(preg_replace($re, '', $pg['content']), 0, 500) . "\n";
 echo "\nBaner ($sklep): {$b['naglowek']} | " . ($b['przycisk'] ? "przycisk -> {$b['link']}" : 'bez przycisku') . "\n";
 if ($tryb !== 'tak') exit("\nPodglad - nic nie zmieniono. Wstawienie: dopisz tak\n");
