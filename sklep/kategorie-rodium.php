@@ -5,8 +5,12 @@
 // Uruchamiane w public_html:
 //   php ../private_html/kategorie-rodium.php          -> podglad (nic nie zmienia)
 //   php ../private_html/kategorie-rodium.php tak      -> przypisuje
+//   php ../private_html/kategorie-rodium.php tak "Obraczki"  -> przypisuje, pomijajac grupe (kilka po przecinku)
 //   php ../private_html/kategorie-rodium.php cofnij   -> usuwa przypisania z ostatniego zapisu
 $arg = array_slice($argv, 1);
+// wynik bez polskich znakow (terminal je psuje)
+ob_start(fn($t) => strtr($t, ['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z','Ą'=>'A','Ć'=>'C','Ę'=>'E','Ł'=>'L','Ń'=>'N','Ó'=>'O','Ś'=>'S','Ź'=>'Z','Ż'=>'Z']), 1);
+$pomin = array_map('trim', explode(',', implode(' ', array_filter($arg, fn($a) => !in_array($a, ['tak', 'cofnij'])))));
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password']);
 $p->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -48,6 +52,9 @@ ksort($bez);
 foreach ($bez as $k => $lista) {
     if (empty($wzory[$k])) { $brakWzoru[$k] = count($lista); continue; }
     arsort($wzory[$k]); $naj = array_key_first($wzory[$k]); $ile = $wzory[$k][$naj]; $razem = array_sum($wzory[$k]);
+    $ascii = strtr($k, ['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z','Ł'=>'L','Ś'=>'S','Ż'=>'Z']);
+    if ($ile / $razem < 0.6) { $brakWzoru[$k . ' (niepewne: tylko ' . $ile . ' z ' . $razem . ')'] = count($lista); continue; }
+    if (in_array($ascii, $pomin) || in_array($k, $pomin)) { $brakWzoru[$k . ' (pominiete na zyczenie)'] = count($lista); continue; }
     $ids = array_map('intval', explode(',', $naj));
     echo "== Rodium: \"$k\" - " . count($lista) . " produktow bez kategorii\n";
     echo "   proponowane kategorie (tak ma $ile z $razem innych produktow tej grupy):\n";
@@ -56,7 +63,7 @@ foreach ($bez as $k => $lista) {
     echo "\n";
     foreach ($lista as $r) foreach ($ids as $i) $plan[] = [$i, (int)$r['entity_id']];
 }
-if ($brakWzoru) { echo "== Bez wzoru (brak innych produktow tej grupy w kategoriach) - POMINIETE:\n"; foreach ($brakWzoru as $k => $n) echo "   \"$k\": $n\n"; }
+if ($brakWzoru) { echo "== POMINIETE (brak wzoru, wzor niepewny lub na zyczenie):\n"; foreach ($brakWzoru as $k => $n) echo "   \"$k\": $n\n"; }
 $prod = count(array_unique(array_column($plan, 1)));
 echo "\nRazem do przypisania: $prod produktow (" . count($plan) . " przypisan)\n";
 
