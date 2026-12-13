@@ -14,9 +14,15 @@
   const lista = new Map(); let wszystkie = 0;
   for (let proba = 0; proba < 30; proba++) {
     wszystkie = 0;
-    document.querySelectorAll('a[href]').forEach(a => {
-      const m = a.textContent.trim().match(/^\[(.+)\]$/);
-      if (m) { wszystkie++; if (chciane.has(m[1].trim()) && !lista.has(m[1].trim())) lista.set(m[1].trim(), a.href); }
+    document.querySelectorAll('body *').forEach(el => {
+      if (el.children.length > 2) return;
+      const m = (el.textContent || '').trim().match(/^\[([^\[\]]+)\]$/);
+      if (!m) return;
+      const kod = m[1].trim(); if (lista.has(kod) || el.closest('#cutl_box')) return;
+      let a = el.closest('a[href]');
+      if (!a || /quickview/.test(a.href)) { let p = el.parentElement; for (let i = 0; i < 6 && p; i++, p = p.parentElement) { a = [...p.querySelectorAll('a[href]')].find(x => !/quickview|javascript|#$/.test(x.href) && x.href.startsWith(location.origin)); if (a) break; } }
+      if (!a) return; wszystkie++;
+      if (chciane.has(kod)) lista.set(kod, a.href);
     });
     if (wszystkie) break;
     pokaz('Czekam, az wczyta sie lista produktow... (' + proba + ')'); window.scrollTo(0, document.body.scrollHeight); await new Promise(r => setTimeout(r, 2000));
@@ -24,7 +30,7 @@
   pokaz('Produktow na stronie: ' + wszystkie + ', brakujacych w sklepie: ' + lista.size);
   const dzial = (document.querySelector('.breadcrumbs li:last-child') || {}).textContent || location.pathname;
   
-  if (!lista.size) { pokaz('Nic do zebrania na tej stronie (produktow na stronie: ' + wszystkie + ')'); return; }
+  if (!lista.size) { const pl = document.querySelector('.products_placeholder'); pokaz('Nic do zebrania (produktow na stronie: ' + wszystkie + '). Lista: ' + (pl ? pl.children.length + ' elem., ' + pl.innerText.slice(0, 150) : 'brak') ); return; }
   const wynik = []; let n = 0, bledy = 0;
   const tekst = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   const czekaj = ms => new Promise(r => setTimeout(r, ms));
