@@ -1,5 +1,6 @@
 <?php
 // seo-produkty.php - kontrola meta title, meta description i opisu produktow (TYLKO ODCZYT).
+// Sprawdza tez ALT zdjecia glownego.
 // Dotyczy wlaczonych, widocznych produktow na stanie. Dziala w kazdym sklepie Magento.
 //   php ../private_html/seo-produkty.php            -> podsumowanie + przyklady
 // Pelna lista (CSV, do Excela): var/log/seo-produkty.csv
@@ -12,7 +13,10 @@ $sklep = (int)$p->query("SELECT store_id FROM store WHERE store_id>0 AND is_acti
 // wartosc z widoku sklepu, a jesli brak - domyslna
 $w = fn($kod, $typ) => "(SELECT value FROM catalog_product_entity_$typ WHERE entity_id=e.entity_id AND attribute_id=" . $id($kod) . " AND store_id IN (0,$sklep) ORDER BY store_id DESC LIMIT 1)";
 $sql = "SELECT e.entity_id, e.sku, e.created_at, " . $w('name', 'varchar') . " nazwa, " . $w('meta_title', 'varchar') . " mt, " . $w('meta_description', 'varchar') . " md, "
-    . $w('description', 'text') . " opis, " . $w('short_description', 'text') . " krotki
+    . $w('description', 'text') . " opis, " . $w('short_description', 'text') . " krotki, " . $w('image', 'varchar') . " img,
+    (SELECT gv.label FROM catalog_product_entity_media_gallery_value_to_entity t JOIN catalog_product_entity_media_gallery g ON g.value_id=t.value_id
+       JOIN catalog_product_entity_media_gallery_value gv ON gv.value_id=g.value_id AND gv.store_id IN (0,$sklep)
+       WHERE t.entity_id=e.entity_id AND g.value=" . $w('image', 'varchar') . " AND gv.label IS NOT NULL AND gv.label<>'' ORDER BY gv.store_id DESC LIMIT 1) alt
   FROM catalog_product_entity e
   JOIN catalog_product_entity_int s ON s.entity_id=e.entity_id AND s.attribute_id=" . $id('status') . " AND s.store_id=0 AND s.value=1
   JOIN catalog_product_entity_int v ON v.entity_id=e.entity_id AND v.attribute_id=" . $id('visibility') . " AND v.store_id=0 AND v.value>1
@@ -57,11 +61,17 @@ foreach ($rows as $r) {
         if (($ileOp[$r['oph']] ?? 0) > 5) $pr[] = 'O4 ten sam opis w ponad 5 produktach';
         if (preg_match('~lorem ipsum|&lt;|\{\{|undefined|null~i', $r['opis'] ?? '')) $pr[] = 'O5 smieci w opisie (lorem, kod, znaczniki)';
     }
+    // ALT ZDJECIA GLOWNEGO (etykieta zdjecia w galerii; bez niej Magento wstawia nazwe produktu)
+    $alt = trim((string)$r['alt']);
+    if ($r['img'] && $r['img'] !== 'no_selection') {
+        if ($alt === '') $pr[] = 'A1 zdjecie glowne bez ALT (Magento wstawia nazwe produktu)';
+        elseif (preg_match('~\.(jpe?g|png|webp)$|^(ROD|REN)[- ]?\d+$|^[\d_\-]+$~i', $alt) || $dl($alt) < 10) $pr[] = 'A2 ALT zdjecia glownego bez sensu (kod, nazwa pliku, za krotki)';
+    }
     $rok = substr((string)$r['created_at'], 0, 4);
     $lata[$rok]['razem'] = ($lata[$rok]['razem'] ?? 0) + 1;
     if ($pr) {
         $zle++; $lata[$rok]['zle'] = ($lata[$rok]['zle'] ?? 0) + 1;
-        foreach ($pr as $x) $g[$x][] = "{$r['sku']} | " . mb_substr($nz, 0, 40) . ($x[0] === 'T' ? " | MT: " . mb_substr($mt, 0, 70) : ($x[0] === 'D' ? " | MD: " . mb_substr($md, 0, 70) : " | opis: " . $dl($op) . " zn."));
+        foreach ($pr as $x) $g[$x][] = "{$r['sku']} | " . mb_substr($nz, 0, 40) . ($x[0] === 'A' ? " | ALT: " . mb_substr($alt, 0, 60) : ($x[0] === 'T' ? " | MT: " . mb_substr($mt, 0, 70) : ($x[0] === 'D' ? " | MD: " . mb_substr($md, 0, 70) : " | opis: " . $dl($op) . " zn.")));
         $csv[] = [$r['sku'], $rok, $nz, implode('; ', array_map(fn($x) => substr($x, 0, 2), $pr)), $mt, $md, $dl($op)];
     }
 }
