@@ -21,7 +21,7 @@ if ($cofnij) {
         $r = $p->query("SELECT e.entity_id, (SELECT value FROM catalog_product_entity_varchar WHERE entity_id=e.entity_id AND attribute_id=$NM AND store_id=0) n,
             (SELECT value FROM catalog_product_entity_decimal WHERE entity_id=e.entity_id AND attribute_id=$PR AND store_id=0) cena,
             (SELECT value FROM catalog_product_entity_decimal WHERE entity_id=e.entity_id AND attribute_id=$SP AND store_id=0) promo
-            FROM catalog_product_entity e WHERE e.sku=" . $p->quote($sku))->fetch(PDO::FETCH_ASSOC);
+            FROM catalog_product_entity e WHERE TRIM(e.sku)=" . $p->quote($sku))->fetch(PDO::FETCH_ASSOC);
         if (!$r) { echo "  BRAK produktu $sku\n"; continue; }
         printf("  %-12s %-45s %8.2f -> %8.2f zl%s\n", $sku, mb_substr((string)$r['n'], 0, 45), $r['cena'], $cena, $r['promo'] !== null ? "  (UWAGA: ma cene promocyjna {$r['promo']} - zostaje)" : '');
         $nowe[$r['entity_id']] = $cena; $kop[$r['entity_id']] = ['sku' => $sku, 'cena' => (float)$r['cena']];
