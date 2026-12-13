@@ -28,7 +28,7 @@ if ($cofnij) {
     rename($pl[0], $pl[0] . '.cofniete'); exit("Usunieto $n produktow (z pliku " . basename($pl[0]) . ")\n");
 }
 
-$lok = "$kat/zaramella-nowe.json";
+$lok = "$kat/zaramella-nowe-" . substr(md5($URL_DANE), 0, 8) . ".json";
 if (!is_file($lok) || filesize($lok) < 1000) { $d = @file_get_contents($URL_DANE); if (!$d) exit("Nie moge pobrac danych z GitHub\n"); file_put_contents($lok, $d); }
 $dane = json_decode(file_get_contents($lok), true); $prod = $dane['produkty'];
 $ist = array_flip($p->query("SELECT TRIM(sku) FROM catalog_product_entity")->fetchAll(PDO::FETCH_COLUMN));
