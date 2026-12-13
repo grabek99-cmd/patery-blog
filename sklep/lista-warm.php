@@ -5,7 +5,7 @@
 // Wynik: ../private_html/warm_urls.txt
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password']);
-$baza = (string)$p->query("SELECT value FROM core_config_data WHERE path='web/secure/base_url' ORDER BY scope_id DESC LIMIT 1")->fetchColumn();
+$baza = $argv[1] ?? (string)$p->query("SELECT value FROM core_config_data WHERE path='web/secure/base_url' AND scope='default' LIMIT 1")->fetchColumn(); // mozna podac adres: php lista-warm.php https://www.superpromocja.pl/
 if (strpos($baza, '{{') !== false || $baza === '') exit("Nie znam adresu sklepu (web/secure/base_url)\n");
 $baza = rtrim($baza, '/') . '/';
 $sql = "SELECT r.request_path FROM swissup_cachewarmer_requestentry r
