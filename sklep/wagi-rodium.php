@@ -5,6 +5,7 @@
 //   php ../private_html/wagi-rodium.php tak              -> zapis (tylko wyroby BEZ kamieni w nazwie)
 //   php ../private_html/wagi-rodium.php tak kamienie     -> zapis takze wyrobow z brylantami/kamieniami
 //   php ../private_html/wagi-rodium.php cofnij           -> przywraca wagi z ostatniego zapisu
+// Dodatkowe SKU podane w poleceniu (np. ROD-35296) sa pomijane.
 // Pomija SKU z var/rodium/wykluczone.txt. Kopia starych wag: ../private_html/wagi-rodium-zmiany-*.json
 $arg = array_slice($argv, 1);
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
@@ -38,7 +39,7 @@ $sql = "SELECT e.entity_id, e.sku,
 $zwykle = []; $kamienie = [];
 foreach ($p->query($sql, PDO::FETCH_ASSOC) as $r) {
     $x = $xml[$r['sku']] ?? null; if (!$x) continue;
-    if (preg_match('/^' . preg_quote($r['sku'], '/') . '([^0-9]|$)/m', $wyk)) continue;
+    if (preg_match('/^' . preg_quote($r['sku'], '/') . '([^0-9]|$)/m', $wyk) || in_array($r['sku'], $arg)) continue;
     $waga = (float)$r['waga']; $mx = $num($x['masa'] ?? 0); $stan = (float)$r['stan'];
     if ($stan <= 0 || $mx <= 0 || $waga <= 0 || $waga >= $mx || ($mx - $waga) / $mx <= 0.1) continue;
     $r['mx'] = $mx;
