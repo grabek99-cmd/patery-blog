@@ -7,7 +7,7 @@
 //   php -d memory_limit=2G ../private_html/zaramella-dodaj.php tak ile=200     -> dodaje 200 kolejnych
 //   php -d memory_limit=2G ../private_html/zaramella-dodaj.php cofnij          -> usuwa produkty dodane w OSTATNIM uruchomieniu
 // Produkty juz istniejace (ten sam SKU) sa pomijane - mozna uruchamiac wielokrotnie, az wszystko zostanie dodane.
-$URL_DANE = 'https://raw.githubusercontent.com/grabek99-cmd/patery-blog/1e4601c/sklep/zaramella-nowe.json';
+$URL_DANE = 'https://raw.githubusercontent.com/grabek99-cmd/patery-blog/e74acda/sklep/zaramella-nowe.json';
 $JUDAICA = 166; $STORE_EN = 4;
 $args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a)), array_slice($argv, 1));
 $tak = in_array('tak', $args, true); $cofnij = in_array('cofnij', $args, true); $ile = 20;
@@ -51,7 +51,7 @@ $kp = function (array $ids) use ($p, $aktywne) {
 };
 $planKat = function ($x) use ($kp, $dane, $JUDAICA) {
     $k = $kp($x['rodzina']); if (!$k) $k = $kp($x['prefiks']); if (!$k) $k = $kp($dane['dzial_ids'][$x['dzial']] ?? []);
-    if ($x['judaica'] || $x['dzial'] === 'Judaica') $k[] = $JUDAICA;
+    if ($x['judaica']) $k[] = $JUDAICA;
     return array_values(array_unique($k));
 };
 // --- wzorzec: zestaw atrybutow, VAT, strony, jednostka wagi ---
