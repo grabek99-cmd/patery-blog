@@ -17,7 +17,7 @@ $e = include getcwd() . '/app/etc/env.php'; $d = $e['db']['connection']['default
 $p = new PDO('mysql:host=' . $d['host'] . ';dbname=' . $d['dbname'] . ';charset=utf8mb4', $d['username'], $d['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 ob_start(fn($t) => strtr($t, ['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z','Ą'=>'A','Ć'=>'C','Ę'=>'E','Ł'=>'L','Ń'=>'N','Ó'=>'O','Ś'=>'S','Ź'=>'Z','Ż'=>'Z','–'=>'-']), 1);
 $priv = dirname(getcwd()) . '/private_html'; $src = "$priv/zdjecia-ramki"; $media = getcwd() . '/pub/media/catalog/product';
-$args = array_map(fn($a) => trim($a, " \t\r\n\x0B\xC2\xA0"), array_slice($argv, 1));
+$args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a)), array_slice($argv, 1));
 $a1 = $args[0] ?? ''; $zapis = in_array('tak', $args, true);
 $aid = fn($k, $t) => (int)$p->query("SELECT attribute_id FROM eav_attribute WHERE attribute_code='$k' AND entity_type_id=$t")->fetchColumn();
 $aGal = $aid('media_gallery', 4); $aName = $aid('name', 4); $aNameC = $aid('name', 3);

@@ -8,7 +8,7 @@
 $WZOR = 'Tabliczka na opakowaniu/czcionka';
 $OBRAZ = 'wzory-tekstow-grawerowanej-tabliczki.jpg'; $ALT_PL = '%s – wzory tekstów na grawerowaną tabliczkę'; $ALT_EN = '%s – sample texts for the engraved plaque'; $EN = 4; $TYPY = ['simple', 'virtual', 'configurable'];
 ob_start(fn($t) => strtr($t, ['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z','Ą'=>'A','Ć'=>'C','Ę'=>'E','Ł'=>'L','Ń'=>'N','Ó'=>'O','Ś'=>'S','Ź'=>'Z','Ż'=>'Z','–'=>'-']), 1);
-$args = array_map(fn($a) => trim($a, " \t\r\n\x0B\xC2\xA0"), array_slice($argv, 1)); $tryb = $args[0] ?? '';
+$args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a)), array_slice($argv, 1)); $tryb = $args[0] ?? '';
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $priv = dirname(getcwd()) . '/private_html';
