@@ -4,6 +4,7 @@
 //   php ../private_html/alt-galeria.php                 -> raport (nic nie zmienia)
 //   php ../private_html/alt-galeria.php tak             -> uzupelnia brakujace i bezsensowne ALT: "Nazwa produktu", kolejne "Nazwa produktu – zdjęcie 2" itd.
 //   php ../private_html/alt-galeria.php tak widok=1     -> zapis w widoku sklepu 1 (patery: tylko PL, angielska wersja bez zmian)
+//   php ../private_html/alt-galeria.php tak widok=1 powtorzenia  -> dodatkowo zmienia powtorzone ALT na "Nazwa – zdjęcie N"
 //   php ../private_html/alt-galeria.php cofnij          -> przywraca z ostatniej kopii
 $arg = array_slice($argv, 1); $W = 0; foreach ($arg as $a) if (preg_match('~^widok=(\d+)$~', $a, $m)) $W = (int)$m[1];
 ob_start(fn($t) => strtr($t, ['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z','Ą'=>'A','Ć'=>'C','Ę'=>'E','Ł'=>'L','Ń'=>'N','Ó'=>'O','Ś'=>'S','Ź'=>'Z','Ż'=>'Z','–'=>'-']), 1);
@@ -48,14 +49,14 @@ foreach ($prod as $eid => $lista) {
         $uzyte[mb_strtolower($alt)] = 1;
         if (!$typ) continue;
         $g[$typ][] = "$sku | " . ($alt === '' ? '(brak)' : mb_substr($alt, 0, 50)) . " | " . basename($r['plik']);
-        if ($typ === 'powtorzony w produkcie') continue; // powtorzen nie ruszamy automatycznie
+        if ($typ === 'powtorzony w produkcie' && !in_array('powtorzenia', $arg)) continue; // powtorzenia tylko z opcja "powtorzenia"
         $nowy = $nr === 1 ? $nz : "$nz – zdjęcie $nr";
         $zm[] = ['eid' => (int)$eid, 'vid' => (int)$r['value_id'], 'rec' => $W ? ($r['rw'] ? (int)$r['rw'] : null) : (int)$r['r0'], 'stara' => $W ? $r['lw'] : $r['l0'], 'poz' => $r['poz'], 'nowa' => $nowy];
     }
 }
 echo "Produktow: " . count($prod) . " | zdjec w galeriach: $zdjec\n";
 foreach ($g as $k => $l) { echo "\n== ALT $k: " . count($l) . "\n"; foreach (array_slice($l, 0, 12) as $x) echo "   $x\n"; }
-echo "\nDo uzupelnienia automatycznie (brak + bez sensu): " . count($zm) . ($W ? " (zapis w widoku $W)" : " (zapis w widoku 0)") . "\n";
+echo "\nDo zmiany automatycznie (brak + bez sensu" . (in_array('powtorzenia', $arg) ? " + powtorzone" : "") . "): " . count($zm) . ($W ? " (zapis w widoku $W)" : " (zapis w widoku 0)") . "\n";
 if (!in_array('tak', $arg)) exit("To byl RAPORT - nic nie zmieniono.\n");
 $p->beginTransaction();
 foreach ($zm as &$z) {
