@@ -67,7 +67,7 @@ $nowa = preg_replace($re, '', $pg['content']);
 // Tresc Page Buildera (blok "html") trzyma kod jako &lt;...&gt; - wtedy baner tez zapisujemy w tej postaci.
 $pb = strpos($nowa, 'data-content-type="html"') !== false && strpos($nowa, '&lt;') !== false;
 $zSliderem = (bool)preg_match('~Slider[^}]*\}\}\s*(&lt;/div&gt;|</div>)~', $nowa);
-if ($zSliderem) $baner = str_replace(["<!-- swieta-start -->\n", "\n<!-- swieta-end -->"], ["<!-- swieta-start -->\n<div class=\"container\">", "</div>\n<!-- swieta-end -->"], $baner); // szerokosc jak reszta strony
+if ($zSliderem) $baner = str_replace(["<!-- swieta-start -->\n", "\n<!-- swieta-end -->"], ["<!-- swieta-start -->\n<div style=\"max-width:1200px;margin:0 auto;padding:0 15px;box-sizing:border-box;\">", "</div>\n<!-- swieta-end -->"], $baner); // szerokosc jak reszta strony
 $wstaw = $pb ? htmlspecialchars($baner, ENT_NOQUOTES, 'UTF-8') : $baner;
 $gdzie = 'na samej gorze strony';
 if (preg_match('~Slider[^}]*\}\}\s*(&lt;/div&gt;|</div>)~', $nowa, $m, PREG_OFFSET_CAPTURE)) {
