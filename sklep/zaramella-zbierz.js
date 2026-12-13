@@ -9,15 +9,16 @@
   window.onerror = (m) => pokaz('BLAD: ' + m);
   try {
   pokaz('Start - pobieram liste kodow...');
-  const BAZA = 'https://raw.githubusercontent.com/grabek99-cmd/patery-blog/fbffb70/sklep/zaramella-brak-kody.txt';
+  const BAZA = 'https://raw.githubusercontent.com/grabek99-cmd/patery-blog/c1268c3/sklep/zaramella-brak-kody.txt';
   const chciane = new Set((await (await fetch(BAZA)).text()).split('\n').map(s => s.trim()).filter(Boolean));
+  const wszystkieKody = new Set((await (await fetch(BAZA.replace('zaramella-brak-kody', 'zaramella-wszystkie-kody'))).text()).split('\n').map(x => x.trim()).filter(Boolean));
   const lista = new Map(); let wszystkie = 0;
   const zbierzZ = (root) => { let nowe = 0;
     root.querySelectorAll('*').forEach(el => {
       if (el.children.length > 2) return;
-      const m = (el.textContent || '').trim().match(/^\[([^\[\]]+)\]$/);
-      if (!m) return;
-      const kod = m[1].trim(); if (lista.has(kod) || zbierzZ.widziane.has(kod)) return;
+      const t = (el.textContent || '').replace(/[\[\]\s]/g, '');
+      if (!t || t.length > 30 || !wszystkieKody.has(t)) return;
+      const kod = t; if (lista.has(kod) || zbierzZ.widziane.has(kod)) return;
       let a = el.closest('a[href]');
       if (!a || /quickview/.test(a.getAttribute('href'))) { let p = el.parentElement; for (let i = 0; i < 6 && p; i++, p = p.parentElement) { a = [...p.querySelectorAll('a[href]')].find(x => !/quickview|javascript:|^#/.test(x.getAttribute('href'))); if (a) break; } }
       if (!a) return; zbierzZ.widziane.add(kod); wszystkie++; nowe++;
