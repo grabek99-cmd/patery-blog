@@ -12,21 +12,30 @@
   const BAZA = 'https://raw.githubusercontent.com/grabek99-cmd/patery-blog/fbffb70/sklep/zaramella-brak-kody.txt';
   const chciane = new Set((await (await fetch(BAZA)).text()).split('\n').map(s => s.trim()).filter(Boolean));
   const lista = new Map(); let wszystkie = 0;
-  for (let proba = 0; proba < 30; proba++) {
-    wszystkie = 0;
-    document.querySelectorAll('body *').forEach(el => {
+  const zbierzZ = (root) => { let nowe = 0;
+    root.querySelectorAll('*').forEach(el => {
       if (el.children.length > 2) return;
       const m = (el.textContent || '').trim().match(/^\[([^\[\]]+)\]$/);
       if (!m) return;
-      const kod = m[1].trim(); if (lista.has(kod) || el.closest('#cutl_box')) return;
+      const kod = m[1].trim(); if (lista.has(kod) || zbierzZ.widziane.has(kod)) return;
       let a = el.closest('a[href]');
-      if (!a || /quickview/.test(a.href)) { let p = el.parentElement; for (let i = 0; i < 6 && p; i++, p = p.parentElement) { a = [...p.querySelectorAll('a[href]')].find(x => !/quickview|javascript|#$/.test(x.href) && x.href.startsWith(location.origin)); if (a) break; } }
-      if (!a) return; wszystkie++;
-      if (chciane.has(kod)) lista.set(kod, a.href);
-    });
-    if (wszystkie) break;
-    pokaz('Czekam, az wczyta sie lista produktow... (' + proba + ')'); window.scrollTo(0, document.body.scrollHeight); await new Promise(r => setTimeout(r, 2000));
+      if (!a || /quickview/.test(a.getAttribute('href'))) { let p = el.parentElement; for (let i = 0; i < 6 && p; i++, p = p.parentElement) { a = [...p.querySelectorAll('a[href]')].find(x => !/quickview|javascript:|^#/.test(x.getAttribute('href'))); if (a) break; } }
+      if (!a) return; zbierzZ.widziane.add(kod); wszystkie++; nowe++;
+      if (chciane.has(kod)) lista.set(kod, new URL(a.getAttribute('href'), location.origin).href);
+    }); return nowe; };
+  zbierzZ.widziane = new Set();
+  if (typeof window.__build_filters__ === 'function' && window.jQuery) {
+    for (let pg = 1; pg <= 200; pg++) {
+      const data = window.__build_filters__(pg, { column: 'search_weight', direction: 'desc', results_per_page: 100 });
+      data.type = 'html';
+      let odp = await new Promise(res => window.jQuery.ajax({ type: 'post', url: location.origin + '/products/filter', data: data, success: r => res(r), error: (x) => res('') }));
+      const html = typeof odp === 'string' ? odp : ((odp && odp.products) || []).join('');
+      const nowe = zbierzZ(new DOMParser().parseFromString(html, 'text/html'));
+      pokaz('Czytam liste, strona ' + pg + ': produktow ' + wszystkie + ', brakujacych ' + lista.size);
+      if (!nowe) break;
+    }
   }
+  if (!wszystkie) zbierzZ(document);
   pokaz('Produktow na stronie: ' + wszystkie + ', brakujacych w sklepie: ' + lista.size);
   const dzial = (document.querySelector('.breadcrumbs li:last-child') || {}).textContent || location.pathname;
   
