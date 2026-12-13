@@ -58,7 +58,7 @@ $baner = "<!-- swieta-start -->\n<div style=\"position:relative;overflow:hidden;
  . $platki
  . "<div style=\"position:relative;font-size:26px;letter-spacing:10px;line-height:1;\" aria-hidden=\"true\">🎄⭐🎁</div>"
  . "<p style=\"position:relative;margin:10px 0 4px;color:#e9c86a;font-style:italic;font-size:17px;\">Wesołych Świąt!</p>"
- . "<h2 style=\"position:relative;margin:0 0 8px;color:#fdf6e7;font-size:clamp(22px,4vw,34px);line-height:1.2;font-weight:700;\">{$h($b['naglowek'])}</h2>"
+ . "<p style=\"position:relative;margin:0 0 8px;color:#fdf6e7;font-size:clamp(22px,4vw,34px);line-height:1.2;font-weight:700;\">{$h($b['naglowek'])}</p>"
  . "<p style=\"position:relative;margin:0 auto;max-width:640px;color:#fdf6e7;font-size:16px;line-height:1.5;\">{$h($b['tekst'])}</p>"
  . ($btn ? "<div style=\"position:relative;\">$btn</div>" : '')
  . "</div>\n<!-- swieta-end -->\n";
