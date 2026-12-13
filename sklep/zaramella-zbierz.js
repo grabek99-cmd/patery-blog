@@ -4,7 +4,7 @@
 (async () => {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;top:10px;left:10px;z-index:999999;background:#c00;color:#fff;font:bold 22px Arial;padding:16px 22px;border-radius:8px;box-shadow:0 4px 20px #0008;max-width:700px';
-  document.body.appendChild(box);
+  box.id = 'claude_box'; document.body.appendChild(box);
   const pokaz = t => { box.textContent = 'CLAUDE: ' + t; console.log(t); };
   window.onerror = (m) => pokaz('BLAD: ' + m);
   try {
@@ -14,16 +14,17 @@
   const wszystkieKody = new Set((await (await fetch(BAZA.replace('zaramella-brak-kody', 'zaramella-wszystkie-kody'))).text()).split('\n').map(x => x.trim()).filter(Boolean));
   const lista = new Map(); let wszystkie = 0;
   const zbierzZ = (root) => { let nowe = 0;
-    root.querySelectorAll('*').forEach(el => {
-      if (el.children.length > 2) return;
-      const t = (el.textContent || '').replace(/[\[\]\s]/g, '');
-      if (!t || t.length > 30 || !wszystkieKody.has(t)) return;
-      const kod = t; if (lista.has(kod) || zbierzZ.widziane.has(kod)) return;
+    const doc = root.ownerDocument || root; const w = doc.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT); let node;
+    while ((node = w.nextNode())) {
+      const t = (node.nodeValue || '').replace(/[\[\]\s]/g, '');
+      if (!t || t.length > 30 || !wszystkieKody.has(t)) continue;
+      const kod = t; if (lista.has(kod) || zbierzZ.widziane.has(kod)) continue;
+      const el = node.parentElement; if (!el || el.closest('#claude_box')) continue;
       let a = el.closest('a[href]');
-      if (!a || /quickview/.test(a.getAttribute('href'))) { let p = el.parentElement; for (let i = 0; i < 6 && p; i++, p = p.parentElement) { a = [...p.querySelectorAll('a[href]')].find(x => !/quickview|javascript:|^#/.test(x.getAttribute('href'))); if (a) break; } }
-      if (!a) return; zbierzZ.widziane.add(kod); wszystkie++; nowe++;
+      if (!a || /quickview/.test(a.getAttribute('href'))) { a = null; let p = el.parentElement; for (let i = 0; i < 8 && p && !a; i++, p = p.parentElement) a = [...p.querySelectorAll('a[href]')].find(x => !/quickview|javascript:|^#/.test(x.getAttribute('href'))); }
+      if (!a) continue; zbierzZ.widziane.add(kod); wszystkie++; nowe++;
       if (chciane.has(kod)) lista.set(kod, new URL(a.getAttribute('href'), location.origin).href);
-    }); return nowe; };
+    } return nowe; };
   zbierzZ.widziane = new Set();
   if (typeof window.__build_filters__ === 'function' && window.jQuery) {
     for (let pg = 1; pg <= 200; pg++) {
@@ -39,7 +40,7 @@
   pokaz('Produktow na stronie: ' + wszystkie + ', brakujacych w sklepie: ' + lista.size);
   const dzial = (document.querySelector('.breadcrumbs li:last-child') || {}).textContent || location.pathname;
   
-  if (!lista.size) { const pl = document.querySelector('.products_placeholder'); pokaz('Nic do zebrania (produktow na stronie: ' + wszystkie + '). Lista: ' + (pl ? pl.children.length + ' elem., ' + pl.innerText.slice(0, 150) : 'brak') ); return; }
+  if (!lista.size) { const pl = document.querySelector('#js-category-view .products_placeholder'); pokaz('Nic do zebrania (produktow na stronie: ' + wszystkie + '). Kodow znanych: ' + wszystkieKody.size + ', brakujacych: ' + chciane.size + '. Tekst listy: ' + (pl ? pl.innerText.replace(/\s+/g, ' ').slice(0, 200) : 'brak')); return; }
   const wynik = []; let n = 0, bledy = 0;
   const tekst = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   const czekaj = ms => new Promise(r => setTimeout(r, ms));
