@@ -3,7 +3,7 @@
 //  T1: meta title = nazwa produktu -> "nazwa | Patery.com.pl" (jesli zmiesci sie w 65 znakach)
 //  T2: meta title > 70 znakow -> usuwa "Patery.com.pl", nazwe sklepu, porzadkuje "(6 szt)." / "Srebro 0.925"; gdy nadal za dlugi, usuwa marke z konca
 //  D:  meta description > 160 -> usuwa telefon, "Sklep Renata Poznan", "| Patery.com.pl |" itp., skraca do pelnych zdan
-//  A:  zdjecie glowne bez ALT -> ALT = nazwa produktu
+//  A:  zdjecie glowne bez ALT -> ALT = nazwa produktu (tylko widok PL)
 //   php ../private_html/patery-meta.php          -> podglad
 //   php ../private_html/patery-meta.php tak      -> zapis
 //   php ../private_html/patery-meta.php cofnij   -> przywraca z ostatniej kopii
@@ -20,7 +20,7 @@ if (in_array('cofnij', $arg)) {
     $pl = glob("$dir/patery-meta-*.json"); sort($pl); if (!$pl) exit("Brak kopii.\n");
     $f = end($pl); $n = 0;
     foreach (json_decode(file_get_contents($f), true) as $r) {
-        if ($r['typ'] === 'A') $p->prepare("UPDATE catalog_product_entity_media_gallery_value SET label=? WHERE record_id=?")->execute([$r['stara'], $r['rec']]);
+        if ($r['typ'] === 'A') { if (!empty($r['nowy_rec'])) $p->prepare("DELETE FROM catalog_product_entity_media_gallery_value WHERE record_id=?")->execute([$r['nowy_rec']]); elseif ($r['rec']) $p->prepare("UPDATE catalog_product_entity_media_gallery_value SET label=? WHERE record_id=?")->execute([$r['stara'], $r['rec']]); }
         else $p->prepare("UPDATE catalog_product_entity_varchar SET value=? WHERE entity_id=? AND attribute_id=? AND store_id=?")->execute([$r['stara'], $r['id'], $r['attr'], $r['store']]);
         $n++;
     }
@@ -69,13 +69,14 @@ foreach ($p->query("SELECT entity_id, store_id, value FROM catalog_product_entit
     $t = mb_strtoupper(mb_substr($t, 0, 1)) . mb_substr($t, 1);
     if ($t !== $r['value']) $zm[] = ['typ' => 'D', 'id' => (int)$r['entity_id'], 'attr' => $MD, 'store' => (int)$r['store_id'], 'stara' => $r['value'], 'nowa' => $t];
 }
-// A
-foreach ($p->query("SELECT e.entity_id, gv.record_id, gv.label FROM catalog_product_entity e
+// A - ALT tylko dla PL (widok 1), zeby angielska wersja dalej brala angielska nazwe; pomija zdjecia, ktore maja ALT w widoku 0 lub 1
+foreach ($p->query("SELECT e.entity_id, g.value_id, g0.position, g0.disabled, g1.record_id rec1 FROM catalog_product_entity e
     JOIN catalog_product_entity_varchar im ON im.entity_id=e.entity_id AND im.attribute_id=$IMG AND im.store_id=0
     JOIN catalog_product_entity_media_gallery g ON g.value=im.value
-    JOIN catalog_product_entity_media_gallery_value gv ON gv.value_id=g.value_id AND gv.entity_id=e.entity_id AND gv.store_id=0
-    WHERE e.entity_id IN ($ids) AND (gv.label IS NULL OR gv.label='')", PDO::FETCH_ASSOC) as $r)
-    $zm[] = ['typ' => 'A', 'id' => (int)$r['entity_id'], 'rec' => (int)$r['record_id'], 'stara' => $r['label'], 'nowa' => $nazwy[$r['entity_id']]];
+    JOIN catalog_product_entity_media_gallery_value g0 ON g0.value_id=g.value_id AND g0.entity_id=e.entity_id AND g0.store_id=0
+    LEFT JOIN catalog_product_entity_media_gallery_value g1 ON g1.value_id=g.value_id AND g1.entity_id=e.entity_id AND g1.store_id=1
+    WHERE e.entity_id IN ($ids) AND COALESCE(g0.label,'')='' AND COALESCE(g1.label,'')=''", PDO::FETCH_ASSOC) as $r)
+    $zm[] = ['typ' => 'A', 'id' => (int)$r['entity_id'], 'vid' => (int)$r['value_id'], 'rec' => $r['rec1'] ? (int)$r['rec1'] : null, 'poz' => $r['position'], 'dis' => (int)$r['disabled'], 'stara' => null, 'nowa' => $nazwy[$r['entity_id']]];
 
 $ile = array_count_values(array_column($zm, 'typ'));
 echo "Tytul = nazwa, dodane \"$KON\": " . ($ile['T1'] ?? 0) . "\nTytuly za dlugie, skrocone: " . ($ile['T2'] ?? 0) . " | nie da sie automatycznie: " . ($ile['T2!'] ?? 0)
@@ -89,10 +90,13 @@ if ($reczne) { echo "\n-- do recznej poprawy (tytul nadal > $MAXT2):\n"; foreach
 $zm = array_values(array_filter($zm, fn($z) => $z['typ'] !== 'T2!'));
 if (!in_array('tak', $arg)) exit("\nTo byl PODGLAD - nic nie zmieniono.\n");
 $p->beginTransaction();
-foreach ($zm as $z) {
-    if ($z['typ'] === 'A') $p->prepare("UPDATE catalog_product_entity_media_gallery_value SET label=? WHERE record_id=?")->execute([$z['nowa'], $z['rec']]);
-    else $p->prepare("UPDATE catalog_product_entity_varchar SET value=? WHERE entity_id=? AND attribute_id=? AND store_id=?")->execute([$z['nowa'], $z['id'], $z['attr'], $z['store']]);
+foreach ($zm as &$z) {
+    if ($z['typ'] === 'A') {
+        if ($z['rec']) $p->prepare("UPDATE catalog_product_entity_media_gallery_value SET label=? WHERE record_id=?")->execute([$z['nowa'], $z['rec']]);
+        else { $p->prepare("INSERT INTO catalog_product_entity_media_gallery_value (value_id, store_id, entity_id, label, position, disabled) VALUES (?,1,?,?,?,?)")->execute([$z['vid'], $z['id'], $z['nowa'], $z['poz'], $z['dis']]); $z['nowy_rec'] = (int)$p->lastInsertId(); }
+    } else $p->prepare("UPDATE catalog_product_entity_varchar SET value=? WHERE entity_id=? AND attribute_id=? AND store_id=?")->execute([$z['nowa'], $z['id'], $z['attr'], $z['store']]);
 }
+unset($z);
 $p->commit();
 $f = "$dir/patery-meta-" . date('Ymd-His') . '.json'; file_put_contents($f, json_encode($zm, JSON_UNESCAPED_UNICODE));
 echo "\nZAPISANO: " . count($zm) . " zmian. Kopia: " . basename($f) . "\nNa stronie po nocnym odswiezeniu.\n";
