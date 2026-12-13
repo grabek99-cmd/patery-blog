@@ -7,7 +7,7 @@
 //   php -d memory_limit=2G ../private_html/zaramella-dodaj.php tak ile=200     -> dodaje 200 kolejnych
 //   php -d memory_limit=2G ../private_html/zaramella-dodaj.php cofnij          -> usuwa produkty dodane w OSTATNIM uruchomieniu
 // Produkty juz istniejace (ten sam SKU) sa pomijane - mozna uruchamiac wielokrotnie, az wszystko zostanie dodane.
-$URL_DANE = 'https://raw.githubusercontent.com/grabek99-cmd/patery-blog/b3eb7bd/sklep/zaramella-nowe.json';
+$URL_DANE = 'https://raw.githubusercontent.com/grabek99-cmd/patery-blog/a390071/sklep/zaramella-nowe.json';
 $JUDAICA = 166; $STORE_EN = 4;
 $args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a)), array_slice($argv, 1));
 $tak = in_array('tak', $args, true); $cofnij = in_array('cofnij', $args, true); $ile = 20;
