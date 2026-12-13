@@ -39,6 +39,7 @@ $sql = "SELECT e.entity_id, e.sku, e.created_at, " . $w('name', 'varchar') . " n
   (SELECT value FROM catalog_product_entity_decimal WHERE entity_id=e.entity_id AND attribute_id={$A['price']} AND store_id=0) cena,
   (SELECT MIN(final_price) FROM catalog_product_index_price WHERE entity_id=e.entity_id AND website_id=$WEB AND customer_group_id=0) koncowa,
   (SELECT COALESCE(SUM(quantity),0) FROM inventory_source_item i WHERE i.sku=e.sku AND i.status=1) stan,
+  (SELECT IF(use_config_backorders=0 AND backorders>0,1,0) FROM cataloginventory_stock_item si WHERE si.product_id=e.entity_id LIMIT 1) zamow,
   (SELECT request_path FROM url_rewrite u WHERE u.entity_type='product' AND u.entity_id=e.entity_id AND u.store_id=$STORE AND u.redirect_type=0 AND u.metadata IS NULL LIMIT 1) url
   FROM catalog_product_entity e
   JOIN catalog_product_entity_int s ON s.entity_id=e.entity_id AND s.attribute_id={$A['status']} AND s.store_id=0 AND s.value=1
@@ -48,7 +49,7 @@ $gal = []; foreach ($p->query("SELECT t.entity_id, g.value FROM catalog_product_
    JOIN catalog_product_entity_media_gallery_value v ON v.value_id=g.value_id AND v.entity_id=t.entity_id AND v.store_id=0 WHERE COALESCE(v.disabled,0)=0 ORDER BY t.entity_id, v.position") as $r) $gal[$r[0]][] = $r[1];
 $czysty = fn($h) => trim(preg_replace('~\s+~u', ' ', html_entity_decode(strip_tags(preg_replace('~<(br|/p|/li|/h\d)[^>]*>~i', ' ', (string)$h)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 $kol = ['id', 'title', 'description', 'link', 'image_link', 'additional_image_link', 'availability', 'availability_date', 'price', 'sale_price', 'google_product_category', 'product_type', 'brand', 'EAN', 'MPN', 'identifier_exists', 'condition'];
-$wiersze = []; $stat = ['razem' => 0, 'na_stanie' => 0, 'promocja' => 0, 'bez_url' => 0, 'bez_zdjecia' => 0, 'bez_ceny' => 0, 'gpc_z_kategorii' => 0, 'gpc_brak' => 0, 'nowe' => 0, 'bez_marki' => 0];
+$wiersze = []; $stat = ['razem' => 0, 'na_stanie' => 0, 'promocja' => 0, 'bez_url' => 0, 'bez_zdjecia' => 0, 'bez_ceny' => 0, 'gpc_z_kategorii' => 0, 'gpc_brak' => 0, 'nowe' => 0, 'bez_marki' => 0, 'na_zamowienie' => 0];
 foreach ($p->query($sql, PDO::FETCH_ASSOC) as $r) {
     $id = (int)$r['entity_id'];
     if (!$r['url']) { $stat['bez_url']++; continue; }
@@ -70,13 +71,15 @@ foreach ($p->query($sql, PDO::FETCH_ASSOC) as $r) {
     if ($marka === '') { if (preg_match('~zaramella~iu', $nazwa . ' ' . $opis)) $marka = 'Zaramella Argenti Włochy'; elseif (preg_match('~leader argenti~iu', $nazwa . ' ' . $opis)) $marka = 'Leader Argenti Włochy'; elseif (preg_match('~hefra~iu', $nazwa)) $marka = 'Hefra'; }
     $ean = $s['ean'] ?? ''; $ident = ($marka === '' && $ean === '') ? 'FALSE' : 'TRUE'; if ($marka === '') $stat['bez_marki']++;
     $naStanie = (float)$r['stan'] > 0; $stat['razem']++; if ($naStanie) $stat['na_stanie']++;
+    $zam = !$naStanie && (int)$r['zamow'] === 1; if ($zam) $stat['na_zamowienie']++;
+    $dost = $naStanie ? 'in stock' : ($zam ? 'backorder' : 'out of stock'); $dData = $zam ? date('Y-m-d\\T00:00:00+0100', strtotime('+30 days')) : '';
     $promo = $kon > 0 && $kon < $cena - 0.009; if ($promo) $stat['promocja']++;
     $wiersze[] = [$id, mb_substr($nazwa, 0, 150), mb_substr($opis, 0, 4900), $BAZA . $r['url'], $BAZA . 'pub/media/catalog/product' . $glowne,
         implode(',', array_map(fn($x) => $BAZA . 'pub/media/catalog/product' . $x, array_slice($dod, 0, 10))),
-        $naStanie ? 'in stock' : 'out of stock', '', number_format($cena, 2, '.', '') . ' PLN', $promo ? number_format($kon, 2, '.', '') . ' PLN' : '',
+        $dost, $dData, number_format($cena, 2, '.', '') . ' PLN', $promo ? number_format($kon, 2, '.', '') . ' PLN' : '',
         $gpc, $kats ? $sciezka($kats[0]) : ($s['pt'] ?? ''), $marka, $ean, $r['sku'], $ident, 'new'];
 }
-echo "Produktow w pliku: {$stat['razem']} | na stanie: {$stat['na_stanie']} | z cena promocyjna: {$stat['promocja']} | nowych (nie bylo w starych CSV): {$stat['nowe']} | bez marki: {$stat['bez_marki']}\n";
+echo "Produktow w pliku: {$stat['razem']} | na stanie: {$stat['na_stanie']} | z cena promocyjna: {$stat['promocja']} | nowych (nie bylo w starych CSV): {$stat['nowe']} | bez marki: {$stat['bez_marki']} | na zamowienie: {$stat['na_zamowienie']}\n";
 echo "Pominiete: bez adresu {$stat['bez_url']}, bez zdjecia {$stat['bez_zdjecia']}, bez ceny {$stat['bez_ceny']} | kategoria Google: z kategorii sklepu {$stat['gpc_z_kategorii']}, brak {$stat['gpc_brak']}\n";
 echo "Produktow w starych plikach CSV: " . count($stare) . " | z nich teraz w pliku: " . count(array_intersect(array_keys($stare), array_column($wiersze, 0))) . "\n\nPrzyklady:\n";
 foreach (array_slice($wiersze, 0, 3) as $r) { foreach ($kol as $i => $k) echo "   $k: " . mb_substr((string)$r[$i], 0, 100) . "\n"; echo "\n"; }
