@@ -10,12 +10,13 @@ $args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a))
 $tryb = in_array('cofnij', $args, true) ? 'cofnij' : (in_array('tak', $args, true) ? 'tak' : '');
 $STORES = [1, 4];
 // [wzorzec w nazwie, kategoria] - pierwszy pasujacy wygrywa; osobno dla dzieci, posrebrzanych/stalowych i srebrnych
-$DZIECI = [['~grzechot~iu', 143], ['~kub(ek|ki)~iu', 162], ['~sztuć|sztuc|komplet|widel|nóż|noz~iu', 144], ['~chrzest|dla dzie|bocian|urodzin|łyżecz|lyzecz~iu', 122]];
-$POSR = [['~cukiernic~iu', 107], ['~świeczni|swieczni|lichtar~iu', 98], ['~pater|koszyk|misa|misk|misecz|owoc~iu', 42], ['~tac(a|ka|e|y)\b|tacka~iu', 28], ['~wiaderk~iu', 125], ['~kieliszk|kielich~iu', 73],
-         ['~łyż|lyz|widel|nóż|noz|nože|sztuć|sztuc|zestaw|komplet|chochl|czerpak|łopatk|lopatk|szczypc~iu', 160], ['~.~', 23]];
-$SREB = [['~herbat~iu', 20], ['~do kawy~iu', 40], ['~widelczyk.*ciast~iu', 21], ['~widelczyk.*deser~iu', 123], ['~łyżeczk.*deser|lyzeczk.*deser~iu', 18], ['~łopatk|lopatk~iu', 57],
+$DZIECI = [['~grzechot~iu', 143], ['~kub(ek|ki)~iu', 162], ['~sztuć|sztuc|komplet|widel|\bn[oó][żz]\b|\bno[żz](e|y|em)\b~iu', 144], ['~chrzest|dla dzie|bocian|urodzin|łyżecz|lyzecz~iu', 122]];
+$GAL = '~solnic|maselni|pieprz|przypraw|podstawk|obrą?c?zk[ai] do serwet|obraczk|serwet|koziol|kozioł|szach|cukierniczk|musztard|dzwonek|wykałacz|wykalacz~iu';
+$POSR = [[$GAL, 23], ['~półmisk|polmisk~iu', 160], ['~cukiernic~iu', 107], ['~świeczni|swieczni|lichtar~iu', 98], ['~pater|koszyk|misa|misk|misecz|owoc~iu', 42], ['~tac(a|ka|e|y)\b|tacka~iu', 28], ['~wiaderk~iu', 125], ['~kieliszk|kielich~iu', 73],
+         ['~łyż|lyz|widel|\bn[oó][żz]\b|\bno[żz](e|y|em)\b|sztuć|sztuc|zestaw|komplet|chochl|czerpak|łopatk|lopatk|szczypc~iu', 160], ['~.~', 23]];
+$SREB = [[$GAL, 23], ['~herbat~iu', 20], ['~do kawy~iu', 40], ['~widelczyk.*ciast~iu', 21], ['~widelczyk.*deser~iu', 123], ['~łyżeczk.*deser|lyzeczk.*deser~iu', 18], ['~łopatk|lopatk~iu', 57],
          ['~48 ~u', 138], ['~24 ~u', 99], ['~cukiernic~iu', 107], ['~świeczni|swieczni|lichtar~iu', 98], ['~pater|koszyk|misa|misk|misecz~iu', 42], ['~tac(a|ka|e|y)\b|tacka~iu', 28], ['~kieliszk|kielich~iu', 73],
-         ['~dzban~iu', 116], ['~wazon~iu', 164], ['~talerz~iu', 75], ['~łyż|lyz|widel|nóż|noz|sztuć|sztuc|zestaw|komplet|chochl|czerpak|szczypc~iu', 55], ['~.~', 23]];
+         ['~dzban~iu', 116], ['~wazon~iu', 164], ['~talerz~iu', 75], ['~łyż|lyz|widel|\bn[oó][żz]\b|\bno[żz](e|y|em)\b|sztuć|sztuc|zestaw|komplet|chochl|czerpak|szczypc~iu', 55], ['~.~', 23]];
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $priv = dirname(getcwd()) . '/private_html';
