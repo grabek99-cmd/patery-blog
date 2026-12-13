@@ -65,6 +65,8 @@ foreach ($p->query($sql, PDO::FETCH_ASSOC) as $r) {
     $opis = $czysty($r['opis']) ?: $czysty($r['krotki']) ?: $nazwa;
     $imgs = $gal[$id] ?? []; $glowne = $r['img']; $dod = array_values(array_unique(array_filter($imgs, fn($x) => $x !== $glowne)));
     $marka = $s['brand'] ?? '';
+    $MARKI_SKU = ['6032-PDN' => 'Zaramella Argenti Włochy', '6191-PFL' => 'Zaramella Argenti Włochy', '6343-TRA' => 'Zaramella Argenti Włochy', '6343-PA' => 'Zaramella Argenti Włochy', '6342/OW' => 'Zaramella Argenti Włochy', '8001-1TR' => 'Zaramella Argenti Włochy', '00720-7CO' => 'Zaramella Argenti Włochy'];
+    if ($marka === '' && isset($MARKI_SKU[$r['sku']])) $marka = $MARKI_SKU[$r['sku']];
     if ($marka === '') { if (preg_match('~zaramella~iu', $nazwa . ' ' . $opis)) $marka = 'Zaramella Argenti Włochy'; elseif (preg_match('~leader argenti~iu', $nazwa . ' ' . $opis)) $marka = 'Leader Argenti Włochy'; elseif (preg_match('~hefra~iu', $nazwa)) $marka = 'Hefra'; }
     $ean = $s['ean'] ?? ''; $ident = ($marka === '' && $ean === '') ? 'FALSE' : 'TRUE'; if ($marka === '') $stat['bez_marki']++;
     $naStanie = (float)$r['stan'] > 0; $stat['razem']++; if ($naStanie) $stat['na_stanie']++;
