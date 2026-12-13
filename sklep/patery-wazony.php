@@ -9,7 +9,7 @@ $D = [
  '01358-2' => ['n' => 'Srebrny wazon Ottagonale 21 cm gładki', 't' => 'Srebrny wazon Ottagonale 21 cm gładki, 580 g | Patery.com.pl',
    'md' => 'Gładki srebrny wazon Ottagonale Zaramella Argenti, lustrzana powierzchnia, wysokość 21 cm, waga 580 g, srebro 925. Pudełko i certyfikat.'],
  '01358-2B' => ['n' => 'Srebrny wazon Ottagonale 21 cm młotkowany', 't' => 'Srebrny wazon Ottagonale 21 cm młotkowany, 580 g',
-   'md' => 'Młotkowany srebrny wazon Ottagonale Zaramella Argenti, ręcznie kuta powierzchnia, wysokość 21 cm, waga 580 g, srebro 925. Pudełko i certyfikat.'],
+   'md' => 'Młotkowany srebrny wazon Ottagonale Zaramella Argenti, młotkowana powierzchnia, wysokość 21 cm, waga 580 g, srebro 925. Pudełko i certyfikat.'],
 ];
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password']);
