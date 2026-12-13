@@ -2,16 +2,29 @@
 // Zbiera dane produktow z listy (tylko kody z zaramella-brak-kody.txt), otwiera ich strony w tle (jedna po drugiej),
 // wyciaga: nazwe, material, czas dostawy, opis, dane techniczne, zdjecia, kategorie. Na koniec pobiera plik JSON.
 (async () => {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;top:10px;left:10px;z-index:999999;background:#c00;color:#fff;font:bold 22px Arial;padding:16px 22px;border-radius:8px;box-shadow:0 4px 20px #0008;max-width:700px';
+  document.body.appendChild(box);
+  const pokaz = t => { box.textContent = 'CLAUDE: ' + t; console.log(t); };
+  window.onerror = (m) => pokaz('BLAD: ' + m);
+  try {
+  pokaz('Start - pobieram liste kodow...');
   const BAZA = 'https://raw.githubusercontent.com/grabek99-cmd/patery-blog/fbffb70/sklep/zaramella-brak-kody.txt';
   const chciane = new Set((await (await fetch(BAZA)).text()).split('\n').map(s => s.trim()).filter(Boolean));
-  const lista = new Map();
-  document.querySelectorAll('a[href]').forEach(a => {
-    const m = a.textContent.trim().match(/^\[(.+)\]$/);
-    if (m && chciane.has(m[1].trim()) && !lista.has(m[1].trim())) lista.set(m[1].trim(), a.href);
-  });
+  const lista = new Map(); let wszystkie = 0;
+  for (let proba = 0; proba < 30; proba++) {
+    wszystkie = 0;
+    document.querySelectorAll('a[href]').forEach(a => {
+      const m = a.textContent.trim().match(/^\[(.+)\]$/);
+      if (m) { wszystkie++; if (chciane.has(m[1].trim()) && !lista.has(m[1].trim())) lista.set(m[1].trim(), a.href); }
+    });
+    if (wszystkie) break;
+    pokaz('Czekam, az wczyta sie lista produktow... (' + proba + ')'); window.scrollTo(0, document.body.scrollHeight); await new Promise(r => setTimeout(r, 2000));
+  }
+  pokaz('Produktow na stronie: ' + wszystkie + ', brakujacych w sklepie: ' + lista.size);
   const dzial = (document.querySelector('.breadcrumbs li:last-child') || {}).textContent || location.pathname;
-  console.log('Na tej stronie produktow do zebrania: ' + lista.size + ' (dzial: ' + dzial.trim() + ')');
-  if (!lista.size) { console.log('Nic do zebrania - czy lista produktow jest w pelni wczytana?'); return; }
+  
+  if (!lista.size) { pokaz('Nic do zebrania na tej stronie (produktow na stronie: ' + wszystkie + ')'); return; }
   const wynik = []; let n = 0, bledy = 0;
   const tekst = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   const czekaj = ms => new Promise(r => setTimeout(r, ms));
@@ -31,11 +44,12 @@
         kategorie: [...d.querySelectorAll('.breadcrumbs a')].map(tekst).filter(Boolean)
       });
     } catch (e) { bledy++; wynik.push({ kod, url, blad: String(e) }); }
-    if (n % 20 === 0 || n === lista.size) { console.log('Zebrano ' + n + ' z ' + lista.size + (bledy ? ' (bledy: ' + bledy + ')' : '')); document.title = n + '/' + lista.size; }
+    pokaz('Zbieram: ' + n + ' z ' + lista.size + (bledy ? ' (bledy: ' + bledy + ')' : '') + ' - nie zamykaj tej karty'); document.title = n + '/' + lista.size;
     await czekaj(400);
   }
   const nazwa = 'zaramella-' + location.pathname.replace(/[^a-z0-9]+/gi, '') + '.json';
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(wynik)], { type: 'application/json' }));
   a.download = nazwa; document.body.appendChild(a); a.click();
-  console.log('GOTOWE. Pobrano plik ' + nazwa + ' (' + wynik.length + ' produktow). Wyslij go do Claude.');
+  pokaz('GOTOWE! Pobrano plik ' + nazwa + ' (' + wynik.length + ' produktow). Wyslij go do Claude.'); box.style.background = '#080';
+  } catch (e) { pokaz('BLAD: ' + e); }
 })();
