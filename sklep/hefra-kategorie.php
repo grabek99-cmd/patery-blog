@@ -58,6 +58,7 @@ foreach ($prod as $r) {
     $posr = preg_match('~posrebrz|posrebrzn|platerow|stal~iu', $n) || array_intersect($kats, array_keys(array_filter($celK, fn($v) => $v === 160)));
     $reg = $dz && !$posr ? $DZIECI : ($posr ? $POSR : $SREB);
     $cel = null; foreach ($reg as [$w, $k]) if (preg_match($w, $n)) { $cel = $k; break; }
+    if ($posr && preg_match('~kozio|podstawk.*sztuć|podstawk.*sztuc~iu', $n)) $cel = 160; // posrebrzane dodatki do sztuccow -> Sztucce posrebrzane
     if ((float)$r['stan'] > 0) $przyp[] = ['id' => (int)$r['entity_id'], 'sku' => $r['sku'], 'n' => $n, 'cel' => $cel];
     else $inneW[] = $r['sku'];
 }
