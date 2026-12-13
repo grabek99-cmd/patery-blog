@@ -51,5 +51,14 @@ echo "== Proponowane przekierowania 301 dla " . count($bez) . " produktow Hefra 
 foreach ($cel as $t => $n) echo "  " . str_pad($n, 5) . "-> $t\n";
 echo "\n== Przyklady Hefra NA STANIE (zostaja bez zmian):\n"; foreach (array_slice($naStanie, 0, 8) as $r) echo "  {$r['sku']} | stan {$r['stan']} | " . mb_substr((string)$r['nazwa'], 0, 55) . "\n";
 echo "\n== Przyklady Hefra BEZ STANU:\n"; foreach (array_slice($bez, 0, 12) as $r) echo "  {$r['sku']} | " . mb_substr((string)$r['nazwa'], 0, 60) . "\n";
+// drzewo kategorii: produkty NIE-Hefra na stanie / Hefra bez stanu
+if (in_array('kategorie', $argv)) {
+    $hb = []; foreach ($bez as $r) foreach (explode(',', (string)$r['kat']) as $k) if ($k !== '') $hb[$k] = ($hb[$k] ?? 0) + 1;
+    echo "\n== Kategorie (aktywne): ID | NIE-Hefra na stanie | Hefra bez stanu | sciezka\n";
+    $sc = fn($k) => implode(' > ', array_map(fn($i) => $kn[$i]['value'] ?? $i, array_slice(explode('/', $kn[$k]['path']), 2)));
+    uasort($kn, fn($x, $y) => strcmp($x['path'], $y['path']));
+    foreach ($kn as $k => $r) { if ((int)$r['level'] < 2 || ($akt[$k] ?? 1) !== 1) continue; if (empty($zywe[$k]) && empty($hb[$k])) continue;
+        echo str_pad($k, 5) . "| " . str_pad($zywe[$k] ?? 0, 5) . "| " . str_pad($hb[$k] ?? 0, 5) . "| " . $sc($k) . "\n"; }
+}
 $f = fopen(dirname(__FILE__) . '/hefra-plan.csv', 'w'); fwrite($f, "\xEF\xBB\xBF"); foreach ($csv as $r) fputcsv($f, $r, ';'); fclose($f);
 echo "\nPelna lista: ../private_html/hefra-plan.csv\n";
