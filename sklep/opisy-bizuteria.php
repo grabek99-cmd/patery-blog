@@ -96,6 +96,8 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     if ($srebro) { $przym = ''; $proba = null; }
     $wstep = "<strong>$czysta</strong> to " . ($srebro ? "$rodz $wyk ze <strong>srebra" . ($p925 ? ' próby 925' : '') . '</strong>' : '') . ($srebro ? '' : ($proba ? "$rodz wykonan" . ($mn ? 'e' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'a' : 'y')) . " ze <strong>złota próby " . explode(' ', $proba)[0] . "</strong>" : $przym . $rodz)) . ($kolor ? " (kolor złota: $kolor)" : '') . '. ' . $det
         . ($dIl ? " " . ((int)$dIl >= 2 && (int)$dIl <= 4 ? 'Zdobią' : 'Zdobi') . " " . ($mn ? 'je' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'ją' : 'go')) . " $dIl " . ((int)$dIl == 1 ? 'brylant' : ((int)$dIl < 5 ? 'brylanty' : 'brylantów')) . ($dMa ? " o łącznej masie $dMa ct" : '') . '.' : '');
+    $roz = preg_match('~różaniec|różańc~iu', $nazwa);
+    if ($roz) { $zdlist = ['To dewocyjna pamiątka na lata – piękny prezent na chrzest, pierwszą komunię, bierzmowanie lub imieniny.']; $i = 0; }
     $wstep = preg_replace('~\s+~u', ' ', trim($wstep)) . ' ' . $zdlist[$i];
     $dane = [];
     if ($proba) $dane[] = ['Próba złota', $proba];
@@ -115,7 +117,7 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     // --- rozbudowa SEO: H2 + sekcje H3 (dobor, prezent, pielegnacja) ---
     $fem = in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true);
     $adj = $srebro ? ($mn ? 'srebrne' : ($fem ? 'srebrna' : 'srebrny')) : ($mn ? 'złote' : ($fem ? 'złota' : 'złoty'));
-    $h2 = mb_strtoupper(mb_substr($adj, 0, 1)) . mb_substr($adj, 1) . ' ' . $rodz . ($srebro ? ($p925 ? ' próby 925' : '') : ($proba ? ' próby ' . explode(' ', $proba)[0] : '')) . ' – na co dzień i na prezent';
+    $h2 = mb_strtoupper(mb_substr($adj, 0, 1)) . mb_substr($adj, 1) . ' ' . $rodz . ($roz ? ' różaniec' : '') . ($srebro ? ($p925 ? ' próby 925' : '') : ($proba ? ' próby ' . explode(' ', $proba)[0] : '')) . ' – ' . ($roz ? 'pamiątka na chrzest, komunię i bierzmowanie' : 'na co dzień i na prezent');
     $DOB = [
         'kolczyki' => ['Drobne sztyfty i wkrętki sprawdzą się na co dzień i w pracy, a dłuższe, wiszące modele optycznie wysmuklają szyję i dodają elegancji wieczorem. Kolczyki dobrze wyglądają w komplecie z zawieszką lub pierścionkiem w tym samym kolorze metalu.', 'Przy wyborze kolczyków warto wziąć pod uwagę kształt twarzy i fryzurę – przy upiętych włosach lepiej wyeksponujesz dłuższe modele, a przy rozpuszczonych dobrze wyglądają kolczyki przylegające do ucha.'],
         'zawieszka' => ['Zawieszka najładniej prezentuje się na delikatnym łańcuszku o długości 42–45 cm – wtedy układa się tuż pod obojczykami. Można ją nosić solo albo łączyć z innymi zawieszkami na jednym łańcuszku.', 'Do zawieszki wybierz łańcuszek w tym samym kolorze metalu i o grubości dopasowanej do jej wielkości – drobna zawieszka najlepiej wygląda na cienkim splocie.'],
@@ -132,6 +134,8 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     ];
     $dob = $DOB[$rodz] ?? ['To uniwersalna biżuteria, którą łatwo dopasować zarówno do codziennej, jak i wieczorowej stylizacji.'];
     $dob = $dob[crc32($sku . 'd') % count($dob)];
+    if ($roz && $rodz === 'pierścionek') $dob = 'Pierścionek różaniec, nazywany też dziesiątką, nosi się zwykle na palcu wskazującym lub serdecznym. Przesuwając palcem po kolejnych poprzeczkach lub kuleczkach, można odmówić dziesiątkę różańca w dowolnym miejscu. Jeśli nie znasz rozmiaru, zmierz wewnętrzną średnicę pierścionka, który już nosisz.';
+    elseif ($roz && $rodz === 'bransoletka') $dob = 'Bransoletka różaniec to dyskretna forma modlitewnika, którą można nosić na co dzień. Aby dobrać długość, zmierz obwód nadgarstka i dodaj ok. 1–2 cm luzu.';
     if ($srebro) {
         $piel = preg_match('~rodowan~iu', $nazwa) ? 'Rodowana powłoka chroni srebro przed ciemnieniem i nadaje mu jasny, trwały połysk. Biżuterię przecieraj miękką, suchą ściereczką i chroń przed perfumami, chlorem oraz kosmetykami. Przechowuj ją w suchym miejscu, najlepiej w zamkniętym pudełku.' : 'Srebro z czasem naturalnie ciemnieje – to normalne zjawisko. Biżuterię przecieraj miękką ściereczką do srebra i chroń przed perfumami, chlorem oraz kosmetykami. Przechowuj ją w suchym miejscu, najlepiej w zamkniętym pudełku.';
         if (preg_match('~pozłac|pozlac|rodowan~iu', $nazwa)) $piel .= ' Powłoki ' . (preg_match('~pozłac|pozlac~iu', $nazwa) ? 'pozłacanej' : 'rodowanej') . ' nie czyść pastami ani ściereczkami ściernymi.';
