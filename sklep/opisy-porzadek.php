@@ -31,9 +31,10 @@ $czysc = function ($h) use ($styl, &$licz) {
     $o = $h;
     $n = preg_replace(['~<h1(\s[^>]*)?>~i', '~</h1\s*>~i'], ['<h2$1>', '</h2>'], $h, -1, $k); if ($k) $licz['h1']++; $h = $n;
     $n = preg_replace('~</?font\b[^>]*>~i', '', $h, -1, $k); if ($k) $licz['font']++; $h = $n;
-    $n = preg_replace_callback('~\sstyle\s*=\s*(["\'])(.*?)\1~is', $styl, $h); if ($n !== $h) $licz['styl']++; $h = $n;
+    $n = preg_replace_callback('~\sstyle\s*=\s*(["\'])(.*?)\1~is', $styl, $h); if ($n === null) return $o; if ($n !== $h) $licz['styl']++; $h = $n;
     $h = preg_replace('~<span>\s*</span>~i', '', $h);
-    $ile = 0; do { $h = preg_replace('~<(p|strong|b|em|h2|h3|h4)\b[^>]*>(?:\s|&nbsp;|\x{00A0}|<br\s*/?>)*</\1>~iu', '', $h, -1, $k); $ile += $k; } while ($k);
+    $ile = 0; do { $n = preg_replace('~<(p|strong|b|em|h2|h3|h4)\b[^>]*>(?:\s|&nbsp;|\xC2\xA0|<br\s*/?>)*</\1>~i', '', $h, -1, $k); if ($n === null) break; $h = $n; $ile += $k; } while ($k);
+    if ($h === null || $h === '' && $o !== '') return $o; // blad wyrazenia - zostawiamy opis bez zmian
     if ($ile) $licz['puste']++;
     return $h;
 };
