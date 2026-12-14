@@ -52,11 +52,11 @@ if (!isset($BANERY[$sklep])) exit("Podaj sklep: patery albo superpromocja\n");
 $b = $BANERY[$sklep];
 $h = fn($t) => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
 $platki = ''; foreach ([[4, 12, 22], [12, 62, 16], [22, 28, 13], [30, 80, 20], [48, 8, 15], [58, 70, 12], [70, 20, 18], [80, 52, 14], [90, 85, 17], [95, 35, 12], [40, 45, 11], [65, 90, 13]] as [$l, $t, $r])
-    $platki .= "<span aria-hidden=\"true\" style=\"position:absolute;left:$l%;top:$t%;font-size:{$r}px;color:rgba(255,255,255,.35);line-height:1;\">❄</span>";
+    $platki .= "<span aria-hidden=\"true\" style=\"position:absolute;left:$l%;top:$t%;font-size:{$r}px;color:rgba(255,255,255,.35);line-height:1;\">&#10052;</span>";
 $btn = $b['przycisk'] ? "<a href=\"{$h($b['link'])}\" style=\"display:inline-block;margin-top:14px;padding:11px 26px;background:#e9c86a;color:#5a0a10;font-weight:700;text-decoration:none;border-radius:30px;letter-spacing:.3px;\">{$h($b['przycisk'])} →</a>" : '';
 $baner = "<!-- swieta-start -->\n<div style=\"position:relative;overflow:hidden;margin:24px 0 28px;padding:30px 18px 28px;border-radius:14px;text-align:center;background:linear-gradient(135deg,#8c111c 0%,#5a0a10 100%);border:2px solid #d4ad54;box-shadow:0 6px 18px rgba(90,10,16,.25);\">"
  . $platki
- . "<div style=\"position:relative;font-size:26px;letter-spacing:10px;line-height:1;\" aria-hidden=\"true\">🎄⭐🎁</div>"
+ . "<div style=\"position:relative;font-size:26px;letter-spacing:10px;line-height:1;\" aria-hidden=\"true\">&#127876;&#11088;&#127873;</div>"
  . "<p style=\"position:relative;margin:10px 0 4px;color:#e9c86a;font-style:italic;font-size:17px;\">Wesołych Świąt!</p>"
  . "<p style=\"position:relative;margin:0 0 8px;color:#fdf6e7;font-size:clamp(22px,4vw,34px);line-height:1.2;font-weight:700;\">{$h($b['naglowek'])}</p>"
  . "<p style=\"position:relative;margin:0 auto;max-width:640px;color:#fdf6e7;font-size:16px;line-height:1.5;\">{$h($b['tekst'])}</p>"
