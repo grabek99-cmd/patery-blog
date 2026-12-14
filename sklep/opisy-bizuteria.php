@@ -87,7 +87,7 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     if ($dl && (($rodz === 'bransoletka' && ($dlf < 12 || $dlf > 30)) || (in_array($rodz, ['łańcuszek', 'naszyjnik'], true) && ($dlf < 30 || $dlf > 100)))) $dl = null; // podejrzana dlugosc - pomijamy
     $sr = $liczba($val($e, 'srednica'));
     $dIl = $val($e, 'diamenty_ilosc'); $dMa = $liczba($val($e, 'diamenty_masa')); $dBc = $val($e, 'diamenty_barwa_czystosc'); $dSz = $val($e, 'diamenty_szlif');
-    $kam = []; foreach (['cyrkoni' => 'cyrkonie', 'brylant' => 'brylanty', 'diament(?!owan)' => 'diamenty', 'opal' => 'opal', 'akwamaryn' => 'akwamaryn', 'szafir' => 'szafir', 'rubin' => 'rubin', 'szmaragd' => 'szmaragd', 'topaz' => 'topaz', 'perł' => 'perła', 'onyks' => 'onyks', 'granat' => 'granat', 'ametyst' => 'kamień w kolorze ametystu', 'emali' => 'emalia'] as $k => $n) if (preg_match('~' . $k . '~iu', $nazwa . ' ' . $t)) $kam[] = $n;
+    $kam = []; foreach (['cyrkoni' => 'cyrkonie', 'brylant' => 'brylanty', 'diament(?!owan)' => 'diamenty', 'opal' => 'opal', 'akwamaryn' => 'akwamaryn', 'szafir' => 'szafir', 'rubin' => 'rubin', 'szmaragd' => 'szmaragd', 'topaz' => 'topaz', 'perł' => 'perła', 'onyks' => 'onyks', 'granat' => 'granat', 'ametyst' => 'kamień w kolorze ametystu', 'emali' => 'emalia', 'bursztyn' => 'bursztyn', 'kryszta' => 'kryształ', 'markazyt' => 'markazyty', 'koral' => 'koral', 'masa perłow|masą perłow|macica perłow' => 'masa perłowa', 'kame[aię]' => 'kamea'] as $k => $n) if (preg_match('~' . $k . '~iu', $nazwa . ' ' . $t)) $kam[] = $n;
     if ($dIl) $kam = array_values(array_diff($kam, ['brylanty', 'diamenty']));
     $zdlist = $srebro ? array_map(fn($z) => strtr($z, ['Złoty' => 'Srebrny', 'Złote' => 'Srebrne', 'Złota' => 'Srebrna', 'złota' => 'srebrna', 'złote' => 'srebrne', 'złoty' => 'srebrny']), $zd) : $zd; $i = crc32($sku) % count($zdlist);
     $zDod = $mn ? 'Wykonane' : ['m' => 'Wykonany', 'f' => 'Wykonana'][in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'f' : 'm'];
@@ -133,12 +133,13 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     $dob = $DOB[$rodz] ?? ['To uniwersalna biżuteria, którą łatwo dopasować zarówno do codziennej, jak i wieczorowej stylizacji.'];
     $dob = $dob[crc32($sku . 'd') % count($dob)];
     if ($srebro) {
-        $piel = 'Srebro z czasem naturalnie ciemnieje – to normalne zjawisko. Biżuterię przecieraj miękką ściereczką do srebra i chroń przed perfumami, chlorem oraz kosmetykami. Przechowuj ją w suchym miejscu, najlepiej w zamkniętym pudełku.';
+        $piel = preg_match('~rodowan~iu', $nazwa) ? 'Rodowana powłoka chroni srebro przed ciemnieniem i nadaje mu jasny, trwały połysk. Biżuterię' : 'Srebro z czasem naturalnie ciemnieje – to normalne zjawisko. Biżuterię przecieraj miękką ściereczką do srebra i chroń przed perfumami, chlorem oraz kosmetykami. Przechowuj ją w suchym miejscu, najlepiej w zamkniętym pudełku.';
         if (preg_match('~pozłac|pozlac|rodowan~iu', $nazwa)) $piel .= ' Powłoki ' . (preg_match('~pozłac|pozlac~iu', $nazwa) ? 'pozłacanej' : 'rodowanej') . ' nie czyść pastami ani ściereczkami ściernymi.';
     } else {
         $piel = 'Złoto jest odporne na korozję, ale warto zdejmować biżuterię przed basenem, sprzątaniem i ćwiczeniami. Do czyszczenia wystarczy ciepła woda z odrobiną łagodnego mydła i miękka ściereczka. Przechowuj ją osobno, by uniknąć zarysowań.';
     }
-    if ($kam) $piel .= ' Elementy z kamieniami czyść delikatnie i unikaj uderzeń.';
+    if (in_array('bursztyn', $kam, true)) $piel .= ' Bursztyn jest delikatny – chroń go przed upadkiem, wysoką temperaturą i alkoholem (także w perfumach).';
+    elseif ($kam) $piel .= ' Elementy z kamieniami czyść delikatnie i unikaj uderzeń.';
     $h = '<h2>' . htmlspecialchars($h2, ENT_NOQUOTES) . '</h2><p>' . htmlspecialchars($wstep, ENT_NOQUOTES) . '</p>';
     $h = str_replace(['&lt;strong&gt;', '&lt;/strong&gt;'], ['<strong>', '</strong>'], $h);
     $h .= '<h3>Dane produktu</h3><ul>' . implode('', array_map(fn($d) => '<li><strong>' . $d[0] . ':</strong> ' . htmlspecialchars($d[1], ENT_NOQUOTES) . '</li>', $dane)) . '</ul>';
