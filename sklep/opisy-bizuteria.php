@@ -112,10 +112,39 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     if (!$srebro) $dane[] = ['Oznaczenie', 'państwowa cecha probiercza'];
     $dane[] = ['Opakowanie', 'pudełko jubilerskie'];
     $dane[] = ['Kod produktu', $sku];
-    $h = '<p>' . htmlspecialchars($wstep, ENT_NOQUOTES) . '</p>';
+    // --- rozbudowa SEO: H2 + sekcje H3 (dobor, prezent, pielegnacja) ---
+    $fem = in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true);
+    $adj = $srebro ? ($mn ? 'srebrne' : ($fem ? 'srebrna' : 'srebrny')) : ($mn ? 'złote' : ($fem ? 'złota' : 'złoty'));
+    $h2 = mb_strtoupper(mb_substr($adj, 0, 1)) . mb_substr($adj, 1) . ' ' . $rodz . ($srebro ? ($p925 ? ' próby 925' : '') : ($proba ? ' próby ' . explode(' ', $proba)[0] : '')) . ' – na co dzień i na prezent';
+    $DOB = [
+        'kolczyki' => ['Drobne sztyfty i wkrętki sprawdzą się na co dzień i w pracy, a dłuższe, wiszące modele optycznie wysmuklają szyję i dodają elegancji wieczorem. Kolczyki dobrze wyglądają w komplecie z zawieszką lub pierścionkiem w tym samym kolorze metalu.', 'Przy wyborze kolczyków warto wziąć pod uwagę kształt twarzy i fryzurę – przy upiętych włosach lepiej wyeksponujesz dłuższe modele, a przy rozpuszczonych dobrze wyglądają kolczyki przylegające do ucha.'],
+        'zawieszka' => ['Zawieszka najładniej prezentuje się na delikatnym łańcuszku o długości 42–45 cm – wtedy układa się tuż pod obojczykami. Można ją nosić solo albo łączyć z innymi zawieszkami na jednym łańcuszku.', 'Do zawieszki wybierz łańcuszek w tym samym kolorze metalu i o grubości dopasowanej do jej wielkości – drobna zawieszka najlepiej wygląda na cienkim splocie.'],
+        'łańcuszek' => ['Długość łańcuszka dobierz do okazji: 40–45 cm układa się blisko szyi i świetnie pasuje do zawieszki, a modele 50 cm i dłuższe dobrze wyglądają na golfie czy swetrze.', 'Łańcuszek można nosić solo jako minimalistyczną ozdobę albo z zawieszką, medalikiem czy krzyżykiem. Modny jest też layering – kilka łańcuszków różnej długości noszonych razem.'],
+        'naszyjnik' => ['Naszyjnik dobierz do dekoltu: krótsze modele pasują do okrągłych dekoltów i koszul, a dłuższe do dekoltów w szpic i stylizacji wieczorowych.', 'Naszyjnik to biżuteria, która od razu przyciąga wzrok – najlepiej wygląda przy prostych ubraniach w jednolitym kolorze.'],
+        'pierścionek' => ['Jeśli nie znasz rozmiaru, zmierz wewnętrzną średnicę pierścionka, który już nosisz – to najprostszy sposób na dobranie właściwego rozmiaru. Palce bywają większe wieczorem i w ciepłe dni, dlatego najlepiej mierzyć je po południu.', 'Pierścionek można nosić solo albo w zestawie z obrączką lub innymi cienkimi pierścionkami – taki zestaw wygląda nowocześnie i elegancko.'],
+        'bransoletka' => ['Aby dobrać długość bransoletki, zmierz obwód nadgarstka i dodaj ok. 1–2 cm luzu – bransoletka będzie wygodna i nie zsunie się z dłoni.', 'Bransoletkę można nosić solo albo łączyć z zegarkiem i innymi bransoletkami w podobnym stylu – warto trzymać się jednego koloru metalu.'],
+        'medalik' => ['Medalik nosi się zwykle na łańcuszku o długości 40–50 cm, blisko serca. To pamiątka, która często przechodzi z pokolenia na pokolenie.', 'Do medalika dobierz łańcuszek o tej samej próbie i kolorze metalu – całość będzie wyglądać spójnie i posłuży przez lata.'],
+        'krzyżyk' => ['Krzyżyk najczęściej nosi się na łańcuszku o długości 40–50 cm. Drobne modele sprawdzą się u dzieci i osób ceniących dyskretną biżuterię.', 'Do krzyżyka dobierz łańcuszek o tej samej próbie i kolorze metalu – całość będzie wyglądać spójnie i posłuży przez lata.'],
+        'sygnet' => ['Sygnet tradycyjnie nosi się na małym palcu, choć coraz częściej także na palcu serdecznym lub wskazującym. Przed zakupem warto zmierzyć wewnętrzną średnicę noszonego pierścienia.', 'Sygnet pasuje zarówno do garnituru, jak i do codziennych stylizacji – to biżuteria z charakterem, która podkreśla indywidualny styl.'],
+        'spinki do mankietów' => ['Spinki zakłada się do koszuli z mankietem francuskim (podwójnym). Najlepiej wyglądają, gdy ich kolor metalu pasuje do zegarka i spinki do krawata.', 'Spinki do mankietów to detal, który dopełnia elegancki strój – na ślub, ważne spotkanie czy uroczystą kolację.'],
+        'broszka' => ['Broszkę przypnij do klapy marynarki, płaszcza, swetra lub sukienki – możesz też użyć jej do spięcia apaszki.', 'Broszka to łatwy sposób, by odświeżyć znane ubrania – jeden detal zmienia charakter całej stylizacji.'],
+        'obrączka' => ['Obrączki najlepiej mierzyć po południu, gdy palce są lekko większe. Warto wybrać model wygodny do noszenia każdego dnia.', 'Obrączka to biżuteria na lata – warto postawić na trwały materiał i klasyczny kształt.'],
+    ];
+    $dob = $DOB[$rodz] ?? ['To uniwersalna biżuteria, którą łatwo dopasować zarówno do codziennej, jak i wieczorowej stylizacji.'];
+    $dob = $dob[crc32($sku . 'd') % count($dob)];
+    if ($srebro) {
+        $piel = 'Srebro z czasem naturalnie ciemnieje – to normalne zjawisko. Biżuterię przecieraj miękką ściereczką do srebra i chroń przed perfumami, chlorem oraz kosmetykami. Przechowuj ją w suchym miejscu, najlepiej w zamkniętym pudełku.';
+        if (preg_match('~pozłac|pozlac|rodowan~iu', $nazwa)) $piel .= ' Powłoki ' . (preg_match('~pozłac|pozlac~iu', $nazwa) ? 'pozłacanej' : 'rodowanej') . ' nie czyść pastami ani ściereczkami ściernymi.';
+    } else {
+        $piel = 'Złoto jest odporne na korozję, ale warto zdejmować biżuterię przed basenem, sprzątaniem i ćwiczeniami. Do czyszczenia wystarczy ciepła woda z odrobiną łagodnego mydła i miękka ściereczka. Przechowuj ją osobno, by uniknąć zarysowań.';
+    }
+    if ($kam) $piel .= ' Elementy z kamieniami czyść delikatnie i unikaj uderzeń.';
+    $h = '<h2>' . htmlspecialchars($h2, ENT_NOQUOTES) . '</h2><p>' . htmlspecialchars($wstep, ENT_NOQUOTES) . '</p>';
     $h = str_replace(['&lt;strong&gt;', '&lt;/strong&gt;'], ['<strong>', '</strong>'], $h);
     $h .= '<h3>Dane produktu</h3><ul>' . implode('', array_map(fn($d) => '<li><strong>' . $d[0] . ':</strong> ' . htmlspecialchars($d[1], ENT_NOQUOTES) . '</li>', $dane)) . '</ul>';
-    $h .= '<p>Biżuterię wysyłamy w eleganckim pudełku jubilerskim, gotową do wręczenia. Do prezentu możesz dołączyć <strong>grawerowaną tabliczkę z własną dedykacją</strong> – treść wpisz przy zamówieniu.</p>';
+    $h .= '<h3>Jak nosić i dobrać</h3><p>' . $dob . '</p>';
+    $h .= '<h3>Pielęgnacja</h3><p>' . $piel . '</p>';
+    $h .= '<h3>Pakowanie i prezent</h3><p>Biżuterię wysyłamy w eleganckim pudełku jubilerskim, gotową do wręczenia. Do prezentu możesz dołączyć <strong>grawerowaną tabliczkę z własną dedykacją</strong> – treść wpisz przy zamówieniu.</p>';
     return [$h, $rodz];
 };
 
@@ -142,7 +171,7 @@ foreach ($do as $r) {
     $ile[$rodz] = ($ile[$rodz] ?? 0) + 1; $pokS = $pokS ?? 0; if (count($tylko) > 20 && $ile[$rodz] <= 2 && count($pok) < 14) $pok[$rodz . count($pok)] = [$r['sku'], $h]; elseif (($tylko && count($tylko) <= 20 && count($pok) < 10) || (!isset($pok[$rodz]) && count($pok) < 5)) $pok[$rodz . count($pok)] = [$r['sku'], $h];
 }
 arsort($licz); echo "Rodzaje: " . implode(', ', array_map(fn($k, $v) => "$k $v", array_keys($licz), $licz)) . "\nNowych opisow krotszych niz $MIN znakow: $krotkie\n";
-foreach ($pok as [$s, $h]) { echo "\n===== $s =====\n" . trim(preg_replace(['~</p>|</li>|</h3>~', '~<li>~', '~<[^>]+>~', '~[ \t]+~'], ["\n", '  - ', '', ' '], $h)) . "\n"; }
+foreach ($pok as [$s, $h]) { echo "\n===== $s =====\n" . trim(preg_replace(['~</p>|</li>|</h3>|</h2>~', '~<li>~', '~<[^>]+>~', '~[ \t]+~'], ["\n", '  - ', '', ' '], $h)) . "\n"; }
 if (!$tak) exit("\nPodglad - nic nie zmieniono. Zapis wszystkich: dopisz tak\n");
 $kop = []; $u = $p->prepare("INSERT INTO catalog_product_entity_text (attribute_id, store_id, entity_id, value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)");
 foreach ($plan as [$r, $h]) { $kop[] = ['e' => (int)$r['id'], 's' => 0, 'old' => $r['d0']]; if ($r['d1'] !== null) $kop[] = ['e' => (int)$r['id'], 's' => 1, 'old' => $r['d1']]; }
