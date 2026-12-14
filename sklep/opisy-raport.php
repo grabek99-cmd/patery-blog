@@ -28,7 +28,7 @@ $NAZWY = [
  'duplikat' => 'ten sam opis co w innym produkcie', 'nazwa' => 'opis nie zawiera nazwy/rodzaju produktu',
  'kodowanie' => 'zepsute polskie znaki (Ä, Å, Ã...)', 'angielski' => 'opis po angielsku', 'sciana' => 'dlugi tekst bez akapitow/naglowkow/listy',
  'h1' => 'naglowek H1 w opisie (drugi H1 na stronie)', 'style' => 'stare formatowanie (font, style=, kolory)', 'puste' => 'puste akapity/znaczniki',
- 'linki' => 'linki do obcych stron', 'pagebuilder' => 'opis w Page Builderze', 'caps' => 'duzo WIELKICH LITER',
+ 'linki' => 'linki do obcych stron', 'rodzaj' => 'opis mowi o innym rodzaju wyrobu niz nazwa', 'omnibus' => 'dopisek o najnizszej cenie z 30 dni', 'ai' => 'ogolnikowy tekst AI (Odkryj/Przedstawiamy/symbol)', 'pagebuilder' => 'opis w Page Builderze', 'caps' => 'duzo WIELKICH LITER',
 ];
 $st = array_fill_keys(array_keys($NAZWY), 0); $grupy = []; $wyniki = []; $dl = [];
 foreach ($rows as $r) $grupy[md5(mb_strtolower($tekst($r['opis'])))][] = $r['id'];
@@ -49,6 +49,11 @@ foreach ($rows as $r) {
     if (preg_match('~<(p|span|div|strong)[^>]*>(\s|&nbsp;|<br\s*/?>)*</\1>~i', $h)) $pr[] = 'puste';
     if (preg_match_all('~href=["\']https?://(?!(www\.)?' . $DOM . ')~i', $h)) $pr[] = 'linki';
     if (strpos($h, 'data-content-type=') !== false) $pr[] = 'pagebuilder';
+    $RZ = ['obrącz' => 'obrącz', 'sygnet' => 'sygnet', 'pierścion' => 'pierścion', 'kolczyk' => 'kolczyk', 'łańcusz' => 'łańcusz', 'bransolet' => 'bransolet', 'naszyjnik' => 'naszyjnik|kolia', 'medalik' => 'medalik', 'krzyż' => 'krzyż', 'zawiesz' => 'zawiesz|przywiesz|literk|wisior', 'zegar' => 'zegar', 'ramk' => 'ramk', 'cukiernic' => 'cukiernic', 'kubek' => 'kub(ek|ka|ki)'];
+    $wl = null; foreach ($RZ as $k => $w) if (preg_match("~$w~iu", (string)$r['nazwa'])) { $wl = $w; break; }
+    if ($wl && $len > 0 && !preg_match("~$wl~iu", $t)) { $inne = array_filter($RZ, fn($w) => $w !== $wl && preg_match("~(^|\\s)\\p{L}*($w)~iu", mb_substr($t, 0, 400))); if ($inne) $pr[] = 'rodzaj'; }
+    if (preg_match('~najni(ż|z)sza cena z ostatnich 30~iu', $t)) $pr[] = 'omnibus';
+    if (preg_match_all('~\\b(Odkryj|Przedstawiamy|Daj się oczarować|symbolem|symbolicznym|nie tylko materiał)\\b~iu', $t) >= 2) $pr[] = 'ai';
     if ($len > 50 && preg_match_all('~\p{Lu}~u', $t) > 0.4 * preg_match_all('~\p{L}~u', $t)) $pr[] = 'caps';
     foreach ($pr as $x) $st[$x]++;
     $wyniki[] = [$r['sku'], $r['nazwa'], $BAZA . $r['url'], $len, (float)$r['stan'] > 0 ? 'tak' : 'nie', implode(', ', array_map(fn($x) => $NAZWY[$x], $pr))];
