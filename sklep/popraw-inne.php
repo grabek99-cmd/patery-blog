@@ -35,11 +35,12 @@ foreach ($NOWE as $sku => $nazwa) {
     $e = (int)$p->query("SELECT entity_id FROM catalog_product_entity WHERE TRIM(sku)=" . $p->quote($sku))->fetchColumn(); if (!$e) { echo "$sku: BRAK\n"; continue; }
     $bez = trim(preg_replace('~\s*ROD-\d+$~', '', $nazwa));
     $nowe = ['name' => $nazwa, 'meta_title' => "$nazwa Superpromocja.pl",
-        'meta_description' => "$bez ze złota próby 585. Pamiątka na chrzest, komunię lub bierzmowanie. Pudełko jubilerskie w komplecie, tabliczka z dedykacją na życzenie."];
+        'meta_description' => "$bez" . (preg_match('~złot~iu', $bez) ? ', próba 585.' : ' ze złota próby 585.') . " Pamiątka na chrzest, komunię lub bierzmowanie. Pudełko jubilerskie w komplecie, tabliczka z dedykacją na życzenie."];
     echo "\n$sku\n";
     foreach ($nowe as $k => $v) {
         $st = $p->query("SELECT store_id, value FROM catalog_product_entity_varchar WHERE entity_id=$e AND attribute_id={$AT[$k]} AND store_id IN (0,1)")->fetchAll(PDO::FETCH_KEY_PAIR);
         if (!isset($st[0])) $st[0] = null;
+        if ($k === 'meta_description' && isset($st[0]) && $st[0] !== null && trim($st[0]) !== '' && !preg_match('~\binne\b~iu', $st[0])) continue; // dobry istniejacy opis zostaje
         foreach ($st as $s => $old) if ($old !== $v) { $zm[] = ['a' => $AT[$k], 's' => (int)$s, 'e' => $e, 'old' => $old, 'new' => $v]; if ($s == 0) echo "  $k: " . ($old ?? '(brak)') . "\n     -> $v\n"; }
     }
     $ma = $p->query("SELECT COUNT(*) FROM catalog_category_product WHERE product_id=$e")->fetchColumn();
