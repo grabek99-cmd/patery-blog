@@ -38,7 +38,7 @@ foreach ($rows as $r) {
     if ($len > 0 && count($grupy[md5(mb_strtolower($t))]) > 1) $pr[] = 'duplikat';
     $slowa = array_filter(preg_split('~[^\p{L}]+~u', mb_strtolower((string)$r['nazwa'])), fn($w) => mb_strlen($w) >= 5 && !in_array($w, ['srebrny', 'srebrna', 'srebrne', 'srebra', 'gram', 'sztuki', 'sztuk', 'komplet', 'zestaw']));
     if ($len > 0 && $slowa && !array_filter($slowa, fn($w) => mb_stripos($t, mb_substr($w, 0, max(5, mb_strlen($w) - 2))) !== false)) $pr[] = 'nazwa';
-    if (preg_match('~Ã.|Ä[\x{0080}-\x{00BF}…™]|Å[\x{0080}-\x{00BF}¼º»]|â€~u', $t)) $pr[] = 'kodowanie';
+    if (preg_match('~Ã[\x{0080}-\x{00BF}\x{2018}-\x{203A}³]|Ä[\x{0080}-\x{00BF}\x{2018}-\x{203A}…™‡]|Å[\x{0080}-\x{00BF}\x{2018}-\x{203A}¼º»„›]|â€~u', $t)) $pr[] = 'kodowanie';
     $en = preg_match_all('~\b(the|with|and|for|this|silver|made|from|your)\b~i', $t); $pl = preg_match_all('~\b(i|w|z|na|do|ze|jest|się|oraz)\b~iu', $t);
     if ($len > 80 && $en > 4 && $en > $pl) $pr[] = 'angielski';
     if ($len > 600 && !preg_match('~<(p|h2|h3|h4|ul|ol|br)\b~i', $h)) $pr[] = 'sciana';
