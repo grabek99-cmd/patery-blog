@@ -133,7 +133,7 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     $dob = $DOB[$rodz] ?? ['To uniwersalna biżuteria, którą łatwo dopasować zarówno do codziennej, jak i wieczorowej stylizacji.'];
     $dob = $dob[crc32($sku . 'd') % count($dob)];
     if ($srebro) {
-        $piel = preg_match('~rodowan~iu', $nazwa) ? 'Rodowana powłoka chroni srebro przed ciemnieniem i nadaje mu jasny, trwały połysk. Biżuterię' : 'Srebro z czasem naturalnie ciemnieje – to normalne zjawisko. Biżuterię przecieraj miękką ściereczką do srebra i chroń przed perfumami, chlorem oraz kosmetykami. Przechowuj ją w suchym miejscu, najlepiej w zamkniętym pudełku.';
+        $piel = preg_match('~rodowan~iu', $nazwa) ? 'Rodowana powłoka chroni srebro przed ciemnieniem i nadaje mu jasny, trwały połysk. Biżuterię przecieraj miękką, suchą ściereczką i chroń przed perfumami, chlorem oraz kosmetykami. Przechowuj ją w suchym miejscu, najlepiej w zamkniętym pudełku.' : 'Srebro z czasem naturalnie ciemnieje – to normalne zjawisko. Biżuterię przecieraj miękką ściereczką do srebra i chroń przed perfumami, chlorem oraz kosmetykami. Przechowuj ją w suchym miejscu, najlepiej w zamkniętym pudełku.';
         if (preg_match('~pozłac|pozlac|rodowan~iu', $nazwa)) $piel .= ' Powłoki ' . (preg_match('~pozłac|pozlac~iu', $nazwa) ? 'pozłacanej' : 'rodowanej') . ' nie czyść pastami ani ściereczkami ściernymi.';
     } else {
         $piel = 'Złoto jest odporne na korozję, ale warto zdejmować biżuterię przed basenem, sprzątaniem i ćwiczeniami. Do czyszczenia wystarczy ciepła woda z odrobiną łagodnego mydła i miękka ściereczka. Przechowuj ją osobno, by uniknąć zarysowań.';
