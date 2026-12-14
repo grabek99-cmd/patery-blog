@@ -12,8 +12,8 @@ $argRaw = implode(' ', array_slice($argv, 1));
 $args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a)), array_slice($argv, 1));
 $tak = in_array('tak', $args, true); $cofnij = in_array('cofnij', $args, true);
 $tylko = preg_match('~sku=([A-Za-z0-9,._-]+)~', $argRaw, $m) ? array_map('trim', explode(',', $m[1])) : [];
-if (preg_match('~lista=([a-z0-9-]+)~', $argRaw, $m)) { $l = @file_get_contents('https://raw.githubusercontent.com/grabek99-cmd/patery-blog/main/sklep/listy/' . $m[1] . '.txt'); if (!$l) exit("Nie moge pobrac listy {$m[1]}\n"); $tylko = array_filter(array_map('trim', explode(',', $l))); echo "Lista {$m[1]}: " . count($tylko) . " produktow\n"; }
-$MIN = 300; $kat = __DIR__;
+if (preg_match('~lista=([a-z0-9-]+)~', $argRaw, $m)) { $l = @file_get_contents('https://raw.githubusercontent.com/grabek99-cmd/patery-blog/main/sklep/listy/' . $m[1] . '.txt'); if (!$l) exit("Nie moge pobrac listy {$m[1]}\n"); $tylko = array_filter(array_map('trim', explode(',', $l))); foreach ($tylko as $i => $x) if ($x[0] === '!') { $tylko[$i] = substr($x, 1); $BEZSTAREGO[substr($x, 1)] = 1; } echo "Lista {$m[1]}: " . count($tylko) . " produktow\n"; }
+$MIN = 300; $kat = __DIR__; $BEZSTAREGO = []; // SKU z '!' na liscie: obecny opis jest bledny - nie bierzemy z niego zdania ani kamieni
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $at = []; foreach ($p->query("SELECT attribute_code, attribute_id, backend_type, frontend_input FROM eav_attribute WHERE entity_type_id=4") as $r) $at[$r[0]] = $r;
@@ -59,10 +59,10 @@ $RODZ = [
 $typ = function ($nazwa, $kat) use ($RODZ) { foreach ($RODZ as $r) if (preg_match($r[0], $nazwa)) return $r; foreach ($RODZ as $r) if (preg_match($r[0], $kat)) return $r; return [null, 'wyrób jubilerski', false, ['To elegancka złota biżuteria – na co dzień i na prezent.']]; };
 $kn = (int)$p->query("SELECT attribute_id FROM eav_attribute WHERE attribute_code='name' AND entity_type_id=3")->fetchColumn();
 
-$buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN) {
+$buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$BEZSTAREGO) {
     $nazwa = $val($e, 'name'); $opis = $val($e, 'description'); $meta = (string)$val($e, 'meta_description');
     $kat = (string)$p->query("SELECT GROUP_CONCAT(v.value SEPARATOR ' / ') FROM catalog_category_product cp JOIN catalog_category_entity_varchar v ON v.entity_id=cp.category_id AND v.attribute_id=$kn AND v.store_id=0 WHERE cp.product_id=$e")->fetchColumn();
-    $t = $tekst($opis);
+    $t = isset($BEZSTAREGO[$sku]) ? '' : $tekst($opis);
     $czysta = trim(preg_replace('~\s*\b(ren|rod)[- ]?\d+\b~iu', '', $nazwa));
     [$_, $rodz, $mn, $zd] = $typ($nazwa, $kat);
     // zdanie z opisu Rodium: wyrzucamy powtorzenia nazwy i standardowe formulki
