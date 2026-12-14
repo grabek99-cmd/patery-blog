@@ -82,7 +82,7 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN) {
     $zDod = $mn ? 'Wykonane' : ['m' => 'Wykonany', 'f' => 'Wykonana'][in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'f' : 'm'];
     $przym = $mn ? 'złote ' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'złota ' : 'złoty ');
     $wstep = "<strong>$czysta</strong> to " . ($proba ? "$rodz wykonan" . ($mn ? 'e' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'a' : 'y')) . " ze <strong>złota próby " . explode(' ', $proba)[0] . "</strong>" : $przym . $rodz) . ($kolor ? " (kolor złota: $kolor)" : '') . '. ' . $det
-        . ($dIl ? " Zdobi " . ($mn ? 'je' : 'go') . " $dIl " . ((int)$dIl == 1 ? 'brylant' : ((int)$dIl < 5 ? 'brylanty' : 'brylantów')) . ($dMa ? " o łącznej masie $dMa ct" : '') . '.' : '');
+        . ($dIl ? " " . ((int)$dIl >= 2 && (int)$dIl <= 4 ? 'Zdobią' : 'Zdobi') . " " . ($mn ? 'je' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'ją' : 'go')) . " $dIl " . ((int)$dIl == 1 ? 'brylant' : ((int)$dIl < 5 ? 'brylanty' : 'brylantów')) . ($dMa ? " o łącznej masie $dMa ct" : '') . '.' : '');
     $wstep = preg_replace('~\s+~u', ' ', trim($wstep)) . ' ' . $zdlist[$i];
     $dane = [];
     if ($proba) $dane[] = ['Próba złota', $proba];
