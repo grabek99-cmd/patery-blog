@@ -82,8 +82,9 @@ foreach ($p->query($sql, PDO::FETCH_ASSOC) as $r) {
 }
 echo "Produktow w pliku: {$stat['razem']} | na stanie: {$stat['na_stanie']} | z cena promocyjna: {$stat['promocja']} | nowych (nie bylo w starych CSV): {$stat['nowe']} | bez marki: {$stat['bez_marki']} | pominiete na zamowienie: {$stat['na_zamowienie']}\n";
 echo "Pominiete: bez adresu {$stat['bez_url']}, bez zdjecia {$stat['bez_zdjecia']}, bez ceny {$stat['bez_ceny']} | kategoria Google: z kategorii sklepu {$stat['gpc_z_kategorii']}, brak {$stat['gpc_brak']}\n";
-echo "Produktow w starych plikach CSV: " . count($stare) . " | z nich teraz w pliku: " . count(array_intersect(array_keys($stare), array_column($wiersze, 0))) . "\n\nPrzyklady:\n";
-foreach (array_slice($wiersze, 0, 3) as $r) { foreach ($kol as $i => $k) echo "   $k: " . mb_substr((string)$r[$i], 0, 100) . "\n"; echo "\n"; }
+echo "Produktow w starych plikach CSV: " . count($stare) . " | z nich teraz w pliku: " . count(array_intersect(array_keys($stare), array_column($wiersze, 0))) . "\n";
+if (!$zapis) { echo "\nPrzyklady:\n"; $tr = fn($t) => preg_replace('~[^\x20-\x7E]~', '', strtr($t, ['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z','Ą'=>'A','Ć'=>'C','Ę'=>'E','Ł'=>'L','Ń'=>'N','Ó'=>'O','Ś'=>'S','Ź'=>'Z','Ż'=>'Z']));
+  foreach (array_slice($wiersze, 0, 3) as $r) { foreach ($kol as $i => $k) echo "   $k: " . $tr(mb_substr((string)$r[$i], 0, 90)) . "\n"; echo "\n"; } }
 if (!$zapis) exit("Podglad - nic nie zapisano. Zapis: dopisz tak\n");
 if (count($wiersze) < $MIN) exit("ZA MALO produktow (" . count($wiersze) . " < $MIN) - plik NIE zostal nadpisany\n");
 $tmp = "$PLIK.tmp"; $h = fopen($tmp, 'w'); fwrite($h, implode("\t", $kol) . "\n");
