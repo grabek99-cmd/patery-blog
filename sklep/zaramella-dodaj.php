@@ -120,6 +120,7 @@ if ($nowe) {
     $reg = $om->get(\Magento\Framework\Indexer\IndexerRegistry::class);
     foreach (['catalog_product_attribute', 'catalog_product_price', 'catalog_product_category', 'cataloginventory_stock', 'inventory', 'catalogsearch_fulltext'] as $ix)
         try { $reg->get($ix)->reindexList($nowe); } catch (\Throwable $e) {}
+    $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $tagi = []; foreach ($p->query("SELECT DISTINCT category_id FROM catalog_category_product WHERE product_id IN (" . implode(',', $nowe) . ")") as $r) $tagi[] = 'cat_c_' . (int)$r[0];
     foreach (array_chunk($tagi, 100) as $ch) { try { $om->get(\Magento\CacheInvalidate\Model\PurgeCache::class)->sendPurgeRequest($ch); } catch (\Throwable $e) {} try { $om->get(\Magento\Framework\App\CacheInterface::class)->clean($ch); } catch (\Throwable $e) { echo "  (odswiezanie stron kategorii pominiete: " . $e->getMessage() . ")\n"; } }
 }
