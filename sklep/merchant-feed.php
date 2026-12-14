@@ -72,7 +72,7 @@ foreach ($p->query($sql, PDO::FETCH_ASSOC) as $r) {
     $ean = $s['ean'] ?? ''; $ident = ($marka === '' && $ean === '') ? 'FALSE' : 'TRUE'; if ($marka === '') $stat['bez_marki']++;
     $naStanie = (float)$r['stan'] > 0; $stat['razem']++; if ($naStanie) $stat['na_stanie']++;
     $zam = !$naStanie && (int)$r['zamow'] === 1; if ($zam) $stat['na_zamowienie']++;
-    $dost = $naStanie ? 'in stock' : ($zam ? 'backorder' : 'out of stock'); $dData = $zam ? date('Y-m-d\\T00:00:00+0100', strtotime('+30 days')) : '';
+    $dost = ($naStanie || $zam) ? 'in stock' : 'out of stock'; $dData = ''; // produkty na zamowienie pokazujemy w Google jako dostepne (czas realizacji jest w opisie)
     $promo = $kon > 0 && $kon < $cena - 0.009; if ($promo) $stat['promocja']++;
     $wiersze[] = [$id, mb_substr($nazwa, 0, 150), mb_substr($opis, 0, 4900), $BAZA . $r['url'], $BAZA . 'pub/media/catalog/product' . $glowne,
         implode(',', array_map(fn($x) => $BAZA . 'pub/media/catalog/product' . $x, array_slice($dod, 0, 10))),
