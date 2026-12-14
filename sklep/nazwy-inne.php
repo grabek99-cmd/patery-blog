@@ -8,7 +8,8 @@ $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=
 $at = []; foreach ($p->query("SELECT attribute_id, attribute_code, frontend_input, backend_type FROM eav_attribute WHERE entity_type_id=4") as $r) $at[$r['attribute_code']] = $r;
 $opt = []; foreach ($p->query("SELECT option_id, value FROM eav_attribute_option_value WHERE store_id=0") as $r) $opt[$r[0]] = $r[1];
 $N = (int)$at['name']['attribute_id']; $MT = (int)$at['meta_title']['attribute_id']; $ST = (int)$at['status']['attribute_id'];
-$ids = $p->query("SELECT DISTINCT entity_id FROM catalog_product_entity_varchar WHERE attribute_id IN ($N,$MT) AND store_id IN (0,1) AND value REGEXP '[[:<:]][Ii]nne[[:>:]]'")->fetchAll(PDO::FETCH_COLUMN);
+$ids = $p->query("SELECT DISTINCT entity_id FROM catalog_product_entity_varchar WHERE attribute_id IN ($N,$MT) AND store_id IN (0,1) AND value LIKE '%nne%'")->fetchAll(PDO::FETCH_COLUMN);
+$ids = array_values(array_filter($ids, fn($e) => preg_match('~(?<!\pL)inne(?!\pL)~iu', (string)$p->query("SELECT GROUP_CONCAT(value SEPARATOR ' ') FROM catalog_product_entity_varchar WHERE entity_id=$e AND attribute_id IN ($N,$MT) AND store_id IN (0,1)")->fetchColumn())));
 $kn = (int)$p->query("SELECT attribute_id FROM eav_attribute WHERE attribute_code='name' AND entity_type_id=3")->fetchColumn();
 $v = function ($e, $code) use ($p, $at) { $a = $at[$code] ?? null; if (!$a) return null; $t = $a['backend_type'] === 'static' ? null : $a['backend_type'];
     $r = $p->query("SELECT value FROM catalog_product_entity_$t WHERE entity_id=$e AND attribute_id={$a['attribute_id']} AND store_id IN (0,1) ORDER BY store_id DESC LIMIT 1")->fetchColumn(); return $r === false ? null : $r; };
