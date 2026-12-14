@@ -4,6 +4,7 @@
 // (ilosc, masa, barwa/czystosc, szlif) i zdanie z obecnego opisu Rodium o wygladzie wyrobu. Proba 585 tylko gdy jest w nazwie/opisie/meta.
 //   php ../private_html/opisy-bizuteria.php              -> podglad: liczby + 5 pelnych przykladow roznych rodzajow (NIC NIE ZMIENIA)
 //   php ../private_html/opisy-bizuteria.php sku=ROD-1,ROD-2  -> podglad wybranych produktow
+//   php ../private_html/opisy-bizuteria.php lista=super-ai bezzdania [tak] -> jak lista, ale bez zdania ze starego opisu (ogolniki AI)
 //   php ../private_html/opisy-bizuteria.php lista=super-male [tak] -> produkty z listy sklep/listy/super-male.txt (bez wzgledu na dlugosc opisu)
 //   php ../private_html/opisy-bizuteria.php tak          -> zapis wszystkich + kopia JSON + odswiezenie stron
 //   php ../private_html/opisy-bizuteria.php cofnij       -> przywraca poprzednie opisy
@@ -13,6 +14,7 @@ $args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a))
 $tak = in_array('tak', $args, true); $cofnij = in_array('cofnij', $args, true);
 $tylko = preg_match('~sku=([A-Za-z0-9,._-]+)~', $argRaw, $m) ? array_map('trim', explode(',', $m[1])) : [];
 if (preg_match('~lista=([a-z0-9-]+)~', $argRaw, $m)) { $l = @file_get_contents('https://raw.githubusercontent.com/grabek99-cmd/patery-blog/main/sklep/listy/' . $m[1] . '.txt'); if (!$l) exit("Nie moge pobrac listy {$m[1]}\n"); $tylko = array_filter(array_map('trim', explode(',', $l))); foreach ($tylko as $i => $x) if ($x[0] === '!') { $tylko[$i] = substr($x, 1); $BEZSTAREGO[substr($x, 1)] = 1; } echo "Lista {$m[1]}: " . count($tylko) . " produktow\n"; }
+$BEZZDANIA = strpos(strtolower($argRaw), 'bezzdania') !== false; // lista z ogolnikowymi opisami AI: nie przepisujemy z nich zdania
 $MIN = 300; $kat = __DIR__; $BEZSTAREGO = $BEZSTAREGO ?? []; // SKU z '!' na liscie: obecny opis jest bledny - nie bierzemy z niego zdania ani kamieni
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -59,7 +61,7 @@ $RODZ = [
 $typ = function ($nazwa, $kat) use ($RODZ) { foreach ($RODZ as $r) if (preg_match($r[0], $nazwa)) return $r; foreach ($RODZ as $r) if (preg_match($r[0], $kat)) return $r; return [null, 'wyrób jubilerski', false, ['To elegancka złota biżuteria – na co dzień i na prezent.']]; };
 $kn = (int)$p->query("SELECT attribute_id FROM eav_attribute WHERE attribute_code='name' AND entity_type_id=3")->fetchColumn();
 
-$buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$BEZSTAREGO) {
+$buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$BEZSTAREGO, $BEZZDANIA) {
     $nazwa = $val($e, 'name'); $opis = $val($e, 'description'); $meta = (string)$val($e, 'meta_description');
     $kat = (string)$p->query("SELECT GROUP_CONCAT(v.value SEPARATOR ' / ') FROM catalog_category_product cp JOIN catalog_category_entity_varchar v ON v.entity_id=cp.category_id AND v.attribute_id=$kn AND v.store_id=0 WHERE cp.product_id=$e")->fetchColumn();
     $t = isset($BEZSTAREGO[$sku]) ? '' : $tekst($opis);
@@ -72,6 +74,7 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
         '~\b(ren|rod)[- ]?\d+\b~iu', '~\b(Długość|Szerokość|Wysokość|Średnica)(?!\s+otworu)(\s+\p{L}+)?\s*:?\s*\d+[.,]?\d*\s*(mm|cm)\.?~iu', '~Opakowanie jubilerskie[^.]*\.?|Pudełko[^.]*w komplecie\.?~iu', '~\|~', '~(\s*\.\s*){2,}~u', '~\s+~u'], ['', '', '', '', '', '', '', ' ', '. ', ' '], $det);
     $det = trim($det, " .,:;-|"); if ($det !== '' && mb_strlen($det) > 6) { $det = mb_strtoupper(mb_substr($det, 0, 1)) . mb_substr($det, 1); if (!preg_match('~[.!]$~u', $det)) $det .= '.'; } else $det = '';
     if (preg_match('~kolczyk~iu', $det) && !preg_match('~kolczyk~iu', $nazwa)) $det = ''; // bledne zdanie z innego produktu
+    if ($BEZZDANIA) $det = '';
     $p585 = preg_match('~585~', $nazwa . ' ' . $t . ' ' . $meta . ' ' . $kat); $p375 = preg_match('~375~', $nazwa . ' ' . $t . ' ' . $meta);
     $proba = $p585 ? '585 (14 karatów)' : ($p375 ? '375 (9 karatów)' : null);
     $kolor = $val($e, 'kolor_zlota'); $waga = $liczba($val($e, 'weight'));
