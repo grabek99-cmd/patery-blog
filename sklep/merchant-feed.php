@@ -72,14 +72,15 @@ foreach ($p->query($sql, PDO::FETCH_ASSOC) as $r) {
     $ean = $s['ean'] ?? ''; $ident = ($marka === '' && $ean === '') ? 'FALSE' : 'TRUE'; if ($marka === '') $stat['bez_marki']++;
     $naStanie = (float)$r['stan'] > 0; $stat['razem']++; if ($naStanie) $stat['na_stanie']++;
     $zam = !$naStanie && (int)$r['zamow'] === 1; if ($zam) $stat['na_zamowienie']++;
-    $dost = ($naStanie || $zam) ? 'in stock' : 'out of stock'; $dData = ''; // produkty na zamowienie pokazujemy w Google jako dostepne (czas realizacji jest w opisie)
+    if ($zam) { $stat['razem']--; continue; } // produkty na zamowienie (stan 0 + zamowienia oczekujace) NIE ida do Google
+    $dost = $naStanie ? 'in stock' : 'out of stock'; $dData = '';
     $promo = $kon > 0 && $kon < $cena - 0.009; if ($promo) $stat['promocja']++;
     $wiersze[] = [$id, mb_substr($nazwa, 0, 150), mb_substr($opis, 0, 4900), $BAZA . $r['url'], $BAZA . 'pub/media/catalog/product' . $glowne,
         implode(',', array_map(fn($x) => $BAZA . 'pub/media/catalog/product' . $x, array_slice($dod, 0, 10))),
         $dost, $dData, number_format($cena, 2, '.', '') . ' PLN', $promo ? number_format($kon, 2, '.', '') . ' PLN' : '',
         $gpc, $kats ? $sciezka($kats[0]) : ($s['pt'] ?? ''), $marka, $ean, $r['sku'], $ident, 'new'];
 }
-echo "Produktow w pliku: {$stat['razem']} | na stanie: {$stat['na_stanie']} | z cena promocyjna: {$stat['promocja']} | nowych (nie bylo w starych CSV): {$stat['nowe']} | bez marki: {$stat['bez_marki']} | na zamowienie: {$stat['na_zamowienie']}\n";
+echo "Produktow w pliku: {$stat['razem']} | na stanie: {$stat['na_stanie']} | z cena promocyjna: {$stat['promocja']} | nowych (nie bylo w starych CSV): {$stat['nowe']} | bez marki: {$stat['bez_marki']} | pominiete na zamowienie: {$stat['na_zamowienie']}\n";
 echo "Pominiete: bez adresu {$stat['bez_url']}, bez zdjecia {$stat['bez_zdjecia']}, bez ceny {$stat['bez_ceny']} | kategoria Google: z kategorii sklepu {$stat['gpc_z_kategorii']}, brak {$stat['gpc_brak']}\n";
 echo "Produktow w starych plikach CSV: " . count($stare) . " | z nich teraz w pliku: " . count(array_intersect(array_keys($stare), array_column($wiersze, 0))) . "\n\nPrzyklady:\n";
 foreach (array_slice($wiersze, 0, 3) as $r) { foreach ($kol as $i => $k) echo "   $k: " . mb_substr((string)$r[$i], 0, 100) . "\n"; echo "\n"; }
