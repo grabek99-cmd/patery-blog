@@ -35,7 +35,7 @@ $rows = $p->query("SELECT e.entity_id id, TRIM(e.sku) sku,
   LEFT JOIN catalog_category_entity_varchar cv ON cv.entity_id=cp.category_id AND cv.attribute_id=$KN AND cv.store_id=0
   WHERE (SELECT value FROM catalog_product_entity_int WHERE entity_id=e.entity_id AND attribute_id=$ST AND store_id=0)=1
   GROUP BY e.entity_id")->fetchAll(PDO::FETCH_ASSOC);
-$zm = []; $stat = []; $przyk = [];
+$zm = []; $stat = []; $przyk = []; $pk = [];
 $sd = $p->prepare("SELECT value_id, store_id, value FROM catalog_product_entity_text WHERE attribute_id=$SD AND entity_id=? AND store_id IN (0,1)");
 foreach ($rows as $r) {
     $tp = $jaki((string)$r['nazwa']); if (!$tp) continue;
@@ -59,7 +59,7 @@ foreach ($rows as $r) {
         if (!$ile) { $nh = '<p>' . htmlspecialchars($nowa, ENT_NOQUOTES) . '</p>' . (stripos($txt, 'najniższa cena') !== false ? '<p>Jest to najniższa cena z ostatnich 30 dni</p>' : ''); }
         $zm[] = ['id' => (int)$v['value_id'], 'e' => (int)$r['id'], 'v' => $h, 'n' => $nh];
         $k = "$tp <- $tsd"; $stat[$k] = ($stat[$k] ?? 0) + 1;
-        if (count($przyk) < 15) $przyk[] = "{$r['sku']} | " . mb_substr($r['nazwa'], 0, 45) . " | \"$etykieta\" -> \"$nowa\"";
+        $pk[$k] = ($pk[$k] ?? 0) + 1; if ($pk[$k] <= 2 && count($przyk) < 24) $przyk[] = "{$r['sku']} | " . mb_substr($r['nazwa'], 0, 45) . " | \"$etykieta\" -> \"$nowa\"";
     }
 }
 echo "Krotkich opisow do poprawy: " . count($zm) . " (produktow: " . count(array_unique(array_column($zm, 'e'))) . ")\n";
