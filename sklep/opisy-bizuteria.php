@@ -4,6 +4,7 @@
 // (ilosc, masa, barwa/czystosc, szlif) i zdanie z obecnego opisu Rodium o wygladzie wyrobu. Proba 585 tylko gdy jest w nazwie/opisie/meta.
 //   php ../private_html/opisy-bizuteria.php              -> podglad: liczby + 5 pelnych przykladow roznych rodzajow (NIC NIE ZMIENIA)
 //   php ../private_html/opisy-bizuteria.php sku=ROD-1,ROD-2  -> podglad wybranych produktow
+//   php ../private_html/opisy-bizuteria.php lista=super-male [tak] -> produkty z listy sklep/listy/super-male.txt (bez wzgledu na dlugosc opisu)
 //   php ../private_html/opisy-bizuteria.php tak          -> zapis wszystkich + kopia JSON + odswiezenie stron
 //   php ../private_html/opisy-bizuteria.php cofnij       -> przywraca poprzednie opisy
 ob_start(fn($b) => strtr($b, ['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z','Ą'=>'A','Ć'=>'C','Ę'=>'E','Ł'=>'L','Ń'=>'N','Ó'=>'O','Ś'=>'S','Ź'=>'Z','Ż'=>'Z','–'=>'-','„'=>'"','”'=>'"']));
@@ -11,6 +12,7 @@ $argRaw = implode(' ', array_slice($argv, 1));
 $args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a)), array_slice($argv, 1));
 $tak = in_array('tak', $args, true); $cofnij = in_array('cofnij', $args, true);
 $tylko = preg_match('~sku=([A-Za-z0-9,._-]+)~', $argRaw, $m) ? array_map('trim', explode(',', $m[1])) : [];
+if (preg_match('~lista=([a-z0-9-]+)~', $argRaw, $m)) { $l = @file_get_contents('https://raw.githubusercontent.com/grabek99-cmd/patery-blog/main/sklep/listy/' . $m[1] . '.txt'); if (!$l) exit("Nie moge pobrac listy {$m[1]}\n"); $tylko = array_filter(array_map('trim', explode(',', $l))); echo "Lista {$m[1]}: " . count($tylko) . " produktow\n"; }
 $MIN = 300; $kat = __DIR__;
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
