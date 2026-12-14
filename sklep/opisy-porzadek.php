@@ -16,12 +16,13 @@ $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=
 $DS = (int)$p->query("SELECT attribute_id FROM eav_attribute WHERE attribute_code='description' AND entity_type_id=4")->fetchColumn();
 
 $USUN = ['font-family', 'font-size', 'color', 'background', 'background-color', 'line-height', 'font-variant', 'letter-spacing', 'text-indent', 'white-space'];
-$styl = function ($m) use ($USUN) {
+$usuniete = [];
+$styl = function ($m) use ($USUN, &$usuniete) {
     $zost = [];
     foreach (explode(';', html_entity_decode($m[2], ENT_QUOTES)) as $d) {
         $d = trim($d); if ($d === '' || strpos($d, ':') === false) continue;
         $prop = strtolower(trim(explode(':', $d, 2)[0]));
-        if (in_array($prop, $USUN, true) || strpos($prop, 'mso-') === 0 || strpos($prop, '-webkit-') === 0) continue;
+        if (in_array($prop, $USUN, true) || strpos($prop, 'mso-') === 0 || strpos($prop, '-webkit-') === 0) { $w = trim(explode(':', $d, 2)[1]); $usuniete["$prop: $w"] = ($usuniete["$prop: $w"] ?? 0) + 1; continue; }
         $zost[] = $d;
     }
     return $zost ? ' style="' . htmlspecialchars(implode('; ', $zost), ENT_QUOTES) . '"' : '';
@@ -45,13 +46,14 @@ if ($cofnij) {
     foreach ($kop as $r) $u->execute([$r['v'], $r['id']]);
     rename($pl[0], $pl[0] . '.cofniete'); $ids = array_unique(array_column($kop, 'e')); echo "Przywrocono " . count($kop) . " opisow\n";
 } else {
-    $zm = []; $pb = 0; $przyk = null;
+    $zm = []; $pb = 0; $przyk = null; $przyk2 = null;
     foreach ($p->query("SELECT value_id, entity_id, store_id, value FROM catalog_product_entity_text WHERE attribute_id=$DS AND value IS NOT NULL AND value<>''", PDO::FETCH_ASSOC) as $r) {
         if (strpos($r['value'], 'data-content-type=') !== false) { $pb++; continue; }
         $n = $czysc($r['value']);
         if ($n !== $r['value']) {
             $zm[] = ['id' => (int)$r['value_id'], 'e' => (int)$r['entity_id'], 'v' => $r['value'], 'n' => $n];
             if (!$przyk && preg_match('~<h1|font-family~i', $r['value'])) $przyk = [$r['value'], $n];
+            if (!$przyk2) $przyk2 = [$r['value'], $n];
         }
     }
     echo "Opisow do uporzadkowania: " . count($zm) . " (produktow: " . count(array_unique(array_column($zm, 'e'))) . ") | pominiete z Page Buildera: $pb\n";
@@ -61,6 +63,8 @@ if ($cofnij) {
     echo "Opisow, w ktorych zmienil sie widoczny tekst: $zmTekst (powinno byc 0)\n";
     foreach (array_slice($roz, 0, 3) as $r) { $a = $tekst($r['v']); $b = $tekst($r['n']); $i = 0; while ($i < mb_strlen($a) && mb_substr($a, $i, 1) === mb_substr($b, $i, 1)) $i++;
         echo "  produkt ID {$r['e']}: PRZED ..." . mb_substr($a, max(0, $i - 30), 70) . "\n                    PO    ..." . mb_substr($b, max(0, $i - 30), 70) . "\n"; }
+    arsort($usuniete); echo "Najczesciej usuwane style:\n"; foreach (array_slice($usuniete, 0, 12, true) as $k => $v) echo "  $v x  $k\n";
+    if (!$przyk) $przyk = $przyk2;
     if ($przyk) { echo "\nPrzyklad PRZED (poczatek kodu):\n  " . mb_substr(preg_replace('~\s+~', ' ', $przyk[0]), 0, 300) . "\nPO:\n  " . mb_substr(preg_replace('~\s+~', ' ', $przyk[1]), 0, 300) . "\n"; }
     if (!$tak) exit("\nPodglad - nic nie zmieniono. Zapis: dopisz tak\n");
     if ($zmTekst) exit("Zmienil sie widoczny tekst w $zmTekst opisach - przerywam, napisz do Claude\n");
