@@ -26,6 +26,11 @@ $TYP = [ // klucz => [wzorzec, ogolny tekst]
  'zawieszka' => ['zawiesz|przywiesz|wisior|literk|charms', 'Złote zawieszki'], 'broszka' => ['brosz', 'Złote broszki'], 'spinki' => ['spink', 'Złote spinki do mankietów'],
  'zegarek' => ['zegar', 'Złote zegarki'],
 ];
+$bezOmni = function ($h) {
+    $h = preg_replace('~<(p|div|span|strong|b)[^>]*>\s*(?:<[^>]+>\s*)*Jest to najni(ż|z)sza cena z ostatnich 30 dni\.?\s*(?:</[^>]+>\s*)*</\1>~iu', '', $h);
+    $h = preg_replace('~(<br\s*/?>|\|)?\s*Jest to najni(ż|z)sza cena z ostatnich 30 dni\.?~iu', '', $h);
+    return trim(preg_replace('~(<br\s*/?>\s*)+$~i', '', trim($h)));
+};
 $jaki = function ($t) use ($TYP) { foreach ($TYP as $k => [$w, $_]) if (preg_match("~$w~iu", $t)) return $k; return null; };
 $rows = $p->query("SELECT e.entity_id id, TRIM(e.sku) sku,
   (SELECT value FROM catalog_product_entity_varchar WHERE entity_id=e.entity_id AND attribute_id=$NM AND store_id=0) nazwa,
@@ -35,19 +40,23 @@ $rows = $p->query("SELECT e.entity_id id, TRIM(e.sku) sku,
   LEFT JOIN catalog_category_entity_varchar cv ON cv.entity_id=cp.category_id AND cv.attribute_id=$KN AND cv.store_id=0
   WHERE (SELECT value FROM catalog_product_entity_int WHERE entity_id=e.entity_id AND attribute_id=$ST AND store_id=0)=1
   GROUP BY e.entity_id")->fetchAll(PDO::FETCH_ASSOC);
-$zm = []; $stat = []; $przyk = []; $pk = [];
+$zm = []; $stat = []; $przyk = []; $pk = []; $stat_omni = 0; $stat_pomyl = 0;
 $sd = $p->prepare("SELECT value_id, store_id, value FROM catalog_product_entity_text WHERE attribute_id=$SD AND entity_id=? AND store_id IN (0,1)");
 foreach ($rows as $r) {
-    $tp = $jaki((string)$r['nazwa']); if (!$tp) continue;
+    $tp = $jaki((string)$r['nazwa']);
     $sd->execute([$r['id']]);
     foreach ($sd->fetchAll(PDO::FETCH_ASSOC) as $v) {
         $txt = trim(preg_replace('~\s+~u', ' ', html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '<br/>', '<br />'], ' | ', (string)$v['value'])), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        $h0 = (string)$v['value']; $omni = stripos($txt, 'najniższa cena z ostatnich 30') !== false || stripos($txt, 'najnizsza cena z ostatnich 30') !== false;
         $etykieta = trim(explode('|', $txt)[0]);
-        if ($etykieta === '' || stripos($etykieta, 'najniższa cena') !== false) continue;
+        $pomyl = false;
+        do {
+        if (!$tp) break;
+        if ($etykieta === '' || stripos($etykieta, 'najniższa cena') !== false) break;
         $tsd = $jaki($etykieta);
-        if (!$tsd || $tsd === $tp) continue;                       // brak rodzaju w opisie lub zgodny - zostawiamy
-        if (preg_match('~' . $TYP[$tp][0] . '~iu', $etykieta)) continue; // opis wymienia tez wlasciwy rodzaj (np. "pierscionki i obraczki")
-        if ($tp === 'sygnet' && $tsd === 'pierscionek') continue;    // sygnet to tez pierscionek
+        if (!$tsd || $tsd === $tp) break;                       // brak rodzaju w opisie lub zgodny - zostawiamy
+        if (preg_match('~' . $TYP[$tp][0] . '~iu', $etykieta)) break; // opis wymienia tez wlasciwy rodzaj (np. "pierscionki i obraczki")
+        if ($tp === 'sygnet' && $tsd === 'pierscionek') break;    // sygnet to tez pierscionek
         $kandydaci = array_filter(explode('|', (string)$r['kategorie']), fn($k) => preg_match('~' . $TYP[$tp][0] . '~iu', $k));
         usort($kandydaci, fn($x, $y) => mb_strlen($y) <=> mb_strlen($x));
         $nowa = $kandydaci ? reset($kandydaci) : $TYP[$tp][1];
@@ -56,13 +65,17 @@ foreach ($rows as $r) {
         $h = (string)$v['value'];
         $nh = str_replace($etykieta, htmlspecialchars($nowa, ENT_NOQUOTES), $h, $ile);
         if (!$ile) { $enc = htmlentities($etykieta, ENT_NOQUOTES | ENT_HTML5, 'UTF-8'); $nh = str_replace($enc, htmlspecialchars($nowa, ENT_NOQUOTES), $h, $ile); }
-        if (!$ile) { $nh = '<p>' . htmlspecialchars($nowa, ENT_NOQUOTES) . '</p>' . (stripos($txt, 'najniższa cena') !== false ? '<p>Jest to najniższa cena z ostatnich 30 dni</p>' : ''); }
-        $zm[] = ['id' => (int)$v['value_id'], 'e' => (int)$r['id'], 'v' => $h, 'n' => $nh];
+        if (!$ile) { $nh = '<p>' . htmlspecialchars($nowa, ENT_NOQUOTES) . '</p>'; }
+        $h0 = $nh; $pomyl = true;
         $k = "$tp <- $tsd"; $stat[$k] = ($stat[$k] ?? 0) + 1;
         $pk[$k] = ($pk[$k] ?? 0) + 1; if ($pk[$k] <= 2 && count($przyk) < 24) $przyk[] = "{$r['sku']} | " . mb_substr($r['nazwa'], 0, 45) . " | \"$etykieta\" -> \"$nowa\"";
+        } while (false);
+        if ($omni) { $h0 = $bezOmni($h0); $stat_omni++; }
+        if ($h0 !== (string)$v['value']) { $zm[] = ['id' => (int)$v['value_id'], 'e' => (int)$r['id'], 'v' => (string)$v['value'], 'n' => $h0]; if ($pomyl) $stat_pomyl++; }
     }
 }
-echo "Krotkich opisow do poprawy: " . count($zm) . " (produktow: " . count(array_unique(array_column($zm, 'e'))) . ")\n";
+echo "Krotkich opisow do zmiany: " . count($zm) . " | pomylony rodzaj: $stat_pomyl | usuniety dopisek o najnizszej cenie z 30 dni: $stat_omni\n";
+$pusty = count(array_filter($zm, fn($r) => trim(strip_tags($r['n'])) === '')); echo "Krotkich opisow, ktore po usunieciu dopisku beda puste: $pusty\n";
 arsort($stat); foreach (array_slice($stat, 0, 12, true) as $k => $n) echo "  $n x  rodzaj produktu: $k (w krotkim opisie)\n";
 echo "\nPrzyklady:\n  " . implode("\n  ", $przyk) . "\n";
 if (!$tak) exit("\nPodglad - nic nie zmieniono. Zapis: dopisz tak\n");
