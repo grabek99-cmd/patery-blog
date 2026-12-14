@@ -4,9 +4,11 @@
 //   php ../private_html/chrzest-zdjecia-lyzeczka.php                 -> podglad: gdzie sa te zdjecia (wg rodzaju produktu)
 //   php ../private_html/chrzest-zdjecia-lyzeczka.php tak             -> usuwa tylko z KUBKOW
 //   php ../private_html/chrzest-zdjecia-lyzeczka.php tak wszystkie   -> usuwa ze wszystkich produktow, ktore nie sa lyzeczkami / sztuccami
+//   php ../private_html/chrzest-zdjecia-lyzeczka.php dublowane       -> podglad: lyzeczki, ktore maja juz WLASNE zdjecia pudelka (box_grawer...) - nasze 2 sa wtedy zbedne
+//   php ../private_html/chrzest-zdjecia-lyzeczka.php tak dublowane   -> usuwa nasze 2 zdjecia z tych produktow
 //   php ../private_html/chrzest-zdjecia-lyzeczka.php cofnij          -> przywraca usuniete
 $args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a)), array_slice($argv, 1));
-$tak = in_array('tak', $args, true); $wsz = in_array('wszystkie', $args, true); $cofnij = in_array('cofnij', $args, true);
+$tak = in_array('tak', $args, true); $wsz = in_array('wszystkie', $args, true); $dubl = in_array('dublowane', $args, true); $cofnij = in_array('cofnij', $args, true);
 $kat = __DIR__;
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -22,6 +24,15 @@ if ($cofnij) {
         FROM catalog_product_entity_media_gallery g JOIN catalog_product_entity_media_gallery_value_to_entity t ON t.value_id=g.value_id JOIN catalog_product_entity e ON e.entity_id=t.entity_id
         WHERE g.value LIKE '%srebrna-lyzeczka-na-chrzest-pudelko-z-grawerowana-tabliczka%' OR g.value LIKE '%pudelko-z-tabliczka-i-certyfikatem-na-chrzest%'")->fetchAll(PDO::FETCH_ASSOC);
     $grupy = []; $usun = [];
+    $maja = $dubl ? array_flip($p->query("SELECT DISTINCT t.entity_id FROM catalog_product_entity_media_gallery g JOIN catalog_product_entity_media_gallery_value_to_entity t ON t.value_id=g.value_id WHERE g.value LIKE '%box_grawer%'")->fetchAll(PDO::FETCH_COLUMN)) : [];
+    if ($dubl) {
+        foreach ($rows as $r) if (isset($maja[$r['entity_id']])) $usun[] = $r;
+        $l = []; foreach ($usun as $r) $l[$r['entity_id']] = $r['sku'] . ' ' . mb_substr((string)$r['nazwa'], 0, 45);
+        echo "Produkty z naszymi zdjeciami pudelka, ktore maja tez wlasne zdjecia pudelka (box_grawer...): " . count($l) . "\n  np.: " . implode("\n       ", array_slice($l, 0, 8)) . "\n";
+        echo "Do usuniecia: " . count($usun) . " zdjec (wlasne zdjecia pudelka zostaja)\n";
+        if (!$tak) exit("\nPodglad - nic nie zmieniono. Usuniecie: tak dublowane\n");
+        $rows = []; 
+    }
     foreach ($rows as $r) {
         $n = mb_strtolower((string)$r['nazwa']);
         if (preg_match('~łyżecz|łyżk|lyzecz|lyzk|sztućc|sztucc|widel|nożyk|nozyk~u', $n)) $g = 'lyzeczki/sztucce (zostaja)';
@@ -34,8 +45,8 @@ if ($cofnij) {
         $grupy[$g][$r['entity_id']] = $r['sku'] . ' ' . mb_substr((string)$r['nazwa'], 0, 50);
         if ($g !== 'lyzeczki/sztucce (zostaja)' && ($wsz || $g === 'kubki')) $usun[] = $r;
     }
-    echo "Zdjecia pudelka z lyzeczka sa w " . count(array_unique(array_column($rows, 'entity_id'))) . " produktach:\n";
-    foreach ($grupy as $g => $l) { echo "  " . str_pad($g, 28) . count($l) . " produktow, np.: " . implode(' | ', array_slice($l, 0, 3)) . "\n"; }
+    if (!$dubl) echo "Zdjecia pudelka z lyzeczka sa w " . count(array_unique(array_column($rows, 'entity_id'))) . " produktach:\n";
+    if (!$dubl) foreach ($grupy as $g => $l) { echo "  " . str_pad($g, 28) . count($l) . " produktow, np.: " . implode(' | ', array_slice($l, 0, 3)) . "\n"; }
     echo "\nDo usuniecia w tym trybie: " . count(array_unique(array_column($usun, 'entity_id'))) . " produktow (" . count($usun) . " zdjec)\n";
     if (!$tak) exit("\nPodglad - nic nie zmieniono. Usun z kubkow: dopisz tak | ze wszystkich nie-lyzeczek: tak wszystkie\n");
     if (!$usun) exit("Nic do zrobienia\n");
