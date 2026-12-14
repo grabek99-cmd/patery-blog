@@ -46,10 +46,12 @@ foreach ($rows as $r) {
         if ($etykieta === '' || stripos($etykieta, 'najniższa cena') !== false) continue;
         $tsd = $jaki($etykieta);
         if (!$tsd || $tsd === $tp) continue;                       // brak rodzaju w opisie lub zgodny - zostawiamy
+        if (preg_match('~' . $TYP[$tp][0] . '~iu', $etykieta)) continue; // opis wymienia tez wlasciwy rodzaj (np. "pierscionki i obraczki")
         if ($tp === 'sygnet' && $tsd === 'pierscionek') continue;    // sygnet to tez pierscionek
         $kandydaci = array_filter(explode('|', (string)$r['kategorie']), fn($k) => preg_match('~' . $TYP[$tp][0] . '~iu', $k));
         usort($kandydaci, fn($x, $y) => mb_strlen($y) <=> mb_strlen($x));
         $nowa = $kandydaci ? reset($kandydaci) : $TYP[$tp][1];
+        $nowa = trim(preg_replace('~\s+(inne|pozostałe)$~iu', '', $nowa));
         if (!preg_match('~^złot~iu', $nowa) && preg_match('~^(pierścion|kolczyk|łańcusz|bransolet|naszyjnik|medalik|krzyż|zawiesz|sygnet|obrącz)~iu', $nowa)) $nowa = 'Złote ' . mb_strtolower($nowa);
         $h = (string)$v['value'];
         $nh = str_replace($etykieta, htmlspecialchars($nowa, ENT_NOQUOTES), $h, $ile);
