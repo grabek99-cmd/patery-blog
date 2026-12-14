@@ -13,7 +13,7 @@ $args = array_map(fn($a) => preg_replace('~[^a-z0-9=,._-]~', '', strtolower($a))
 $tak = in_array('tak', $args, true); $cofnij = in_array('cofnij', $args, true);
 $tylko = preg_match('~sku=([A-Za-z0-9,._-]+)~', $argRaw, $m) ? array_map('trim', explode(',', $m[1])) : [];
 if (preg_match('~lista=([a-z0-9-]+)~', $argRaw, $m)) { $l = @file_get_contents('https://raw.githubusercontent.com/grabek99-cmd/patery-blog/main/sklep/listy/' . $m[1] . '.txt'); if (!$l) exit("Nie moge pobrac listy {$m[1]}\n"); $tylko = array_filter(array_map('trim', explode(',', $l))); foreach ($tylko as $i => $x) if ($x[0] === '!') { $tylko[$i] = substr($x, 1); $BEZSTAREGO[substr($x, 1)] = 1; } echo "Lista {$m[1]}: " . count($tylko) . " produktow\n"; }
-$MIN = 300; $kat = __DIR__; $BEZSTAREGO = []; // SKU z '!' na liscie: obecny opis jest bledny - nie bierzemy z niego zdania ani kamieni
+$MIN = 300; $kat = __DIR__; $BEZSTAREGO = $BEZSTAREGO ?? []; // SKU z '!' na liscie: obecny opis jest bledny - nie bierzemy z niego zdania ani kamieni
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $at = []; foreach ($p->query("SELECT attribute_code, attribute_id, backend_type, frontend_input FROM eav_attribute WHERE entity_type_id=4") as $r) $at[$r[0]] = $r;
