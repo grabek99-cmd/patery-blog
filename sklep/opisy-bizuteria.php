@@ -65,6 +65,8 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     $nazwa = $val($e, 'name'); $opis = $val($e, 'description'); $meta = (string)$val($e, 'meta_description');
     $kat = (string)$p->query("SELECT GROUP_CONCAT(v.value SEPARATOR ' / ') FROM catalog_category_product cp JOIN catalog_category_entity_varchar v ON v.entity_id=cp.category_id AND v.attribute_id=$kn AND v.store_id=0 WHERE cp.product_id=$e")->fetchColumn();
     $t = isset($BEZSTAREGO[$sku]) ? '' : $tekst($opis);
+    if (preg_match('~zegar|\bstal|tytan|chirurg~iu', $nazwa)) return [null, 'pominiety (zegarek/stal)'];
+    $srebro = preg_match('~srebr|\b925\b~iu', $nazwa . ' ' . $kat) && !preg_match('~złot|zlot~iu', $nazwa);
     $czysta = trim(preg_replace('~\s*\b(ren|rod)[- ]?\d+\b~iu', '', $nazwa));
     [$_, $rodz, $mn, $zd] = $typ($nazwa, $kat);
     // zdanie z opisu Rodium: wyrzucamy powtorzenia nazwy i standardowe formulki
@@ -76,21 +78,30 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     if (preg_match('~kolczyk~iu', $det) && !preg_match('~kolczyk~iu', $nazwa)) $det = ''; // bledne zdanie z innego produktu
     if ($BEZZDANIA) $det = '';
     $p585 = preg_match('~585~', $nazwa . ' ' . $t . ' ' . $meta . ' ' . $kat); $p375 = preg_match('~375~', $nazwa . ' ' . $t . ' ' . $meta);
+    $p925 = $srebro && preg_match('~925~', $nazwa . ' ' . $t . ' ' . $meta . ' ' . $kat);
+    if ($srebro) { $p585 = $p375 = 0; }
     $proba = $p585 ? '585 (14 karatów)' : ($p375 ? '375 (9 karatów)' : null);
-    $kolor = $val($e, 'kolor_zlota'); $waga = $liczba($val($e, 'weight'));
+    $kolor = $srebro ? null : $val($e, 'kolor_zlota'); $waga = $liczba($val($e, 'weight'));
     $orient = preg_match('~orientacyjn~iu', $t);
-    $sz = $liczba($val($e, 'szerokosc')); $wy = $liczba($val($e, 'wysokosc')); $dl = $liczba($val($e, 'dlugosc')); $sr = $liczba($val($e, 'srednica'));
+    $sz = $liczba($val($e, 'szerokosc')); $wy = $liczba($val($e, 'wysokosc')); $dl = $liczba($val($e, 'dlugosc')); $dlf = (float)str_replace(',', '.', (string)$dl);
+    if ($dl && (($rodz === 'bransoletka' && ($dlf < 12 || $dlf > 30)) || (in_array($rodz, ['łańcuszek', 'naszyjnik'], true) && ($dlf < 30 || $dlf > 100)))) $dl = null; // podejrzana dlugosc - pomijamy
+    $sr = $liczba($val($e, 'srednica'));
     $dIl = $val($e, 'diamenty_ilosc'); $dMa = $liczba($val($e, 'diamenty_masa')); $dBc = $val($e, 'diamenty_barwa_czystosc'); $dSz = $val($e, 'diamenty_szlif');
     $kam = []; foreach (['cyrkoni' => 'cyrkonie', 'brylant' => 'brylanty', 'diament(?!owan)' => 'diamenty', 'opal' => 'opal', 'akwamaryn' => 'akwamaryn', 'szafir' => 'szafir', 'rubin' => 'rubin', 'szmaragd' => 'szmaragd', 'topaz' => 'topaz', 'perł' => 'perła', 'onyks' => 'onyks', 'granat' => 'granat', 'ametyst' => 'kamień w kolorze ametystu', 'emali' => 'emalia'] as $k => $n) if (preg_match('~' . $k . '~iu', $nazwa . ' ' . $t)) $kam[] = $n;
     if ($dIl) $kam = array_values(array_diff($kam, ['brylanty', 'diamenty']));
-    $zdlist = $zd; $i = crc32($sku) % count($zdlist);
+    $zdlist = $srebro ? array_map(fn($z) => strtr($z, ['Złoty' => 'Srebrny', 'Złote' => 'Srebrne', 'Złota' => 'Srebrna', 'złota' => 'srebrna', 'złote' => 'srebrne', 'złoty' => 'srebrny']), $zd) : $zd; $i = crc32($sku) % count($zdlist);
     $zDod = $mn ? 'Wykonane' : ['m' => 'Wykonany', 'f' => 'Wykonana'][in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'f' : 'm'];
     $przym = $mn ? 'złote ' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'złota ' : 'złoty ');
-    $wstep = "<strong>$czysta</strong> to " . ($proba ? "$rodz wykonan" . ($mn ? 'e' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'a' : 'y')) . " ze <strong>złota próby " . explode(' ', $proba)[0] . "</strong>" : $przym . $rodz) . ($kolor ? " (kolor złota: $kolor)" : '') . '. ' . $det
+    $wyk = $mn ? 'wykonane' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'wykonana' : 'wykonany');
+    if ($srebro) { $przym = ''; $proba = null; }
+    $wstep = "<strong>$czysta</strong> to " . ($srebro ? "$rodz $wyk ze <strong>srebra" . ($p925 ? ' próby 925' : '') . '</strong>' : '') . ($srebro ? '' : ($proba ? "$rodz wykonan" . ($mn ? 'e' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'a' : 'y')) . " ze <strong>złota próby " . explode(' ', $proba)[0] . "</strong>" : $przym . $rodz)) . ($kolor ? " (kolor złota: $kolor)" : '') . '. ' . $det
         . ($dIl ? " " . ((int)$dIl >= 2 && (int)$dIl <= 4 ? 'Zdobią' : 'Zdobi') . " " . ($mn ? 'je' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'ją' : 'go')) . " $dIl " . ((int)$dIl == 1 ? 'brylant' : ((int)$dIl < 5 ? 'brylanty' : 'brylantów')) . ($dMa ? " o łącznej masie $dMa ct" : '') . '.' : '');
     $wstep = preg_replace('~\s+~u', ' ', trim($wstep)) . ' ' . $zdlist[$i];
     $dane = [];
     if ($proba) $dane[] = ['Próba złota', $proba];
+    if ($srebro && $p925) $dane[] = ['Próba srebra', '925'];
+    if ($srebro && preg_match('~pozłac|pozlac~iu', $nazwa)) $dane[] = ['Wykończenie', 'pozłacane'];
+    elseif ($srebro && preg_match('~rodowan~iu', $nazwa)) $dane[] = ['Wykończenie', 'rodowane'];
     if ($kolor) $dane[] = ['Kolor złota', $kolor];
     if ($waga) $dane[] = ['Waga', "ok. $waga g" . ($orient ? ' (orientacyjna)' : '')];
     if ($kam) $dane[] = ['Kamienie i zdobienia', implode(', ', array_unique($kam))];
@@ -98,7 +109,7 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN, &$
     if ($dl) $dane[] = ['Długość', "$dl cm"];
     $wym = array_filter(['szer. ' . $sz . ' mm' => $sz, 'wys. ' . $wy . ' mm' => $wy]); if ($wym) $dane[] = ['Wymiary', implode(', ', array_keys($wym))];
     if ($sr) $dane[] = ['Średnica', "$sr mm"];
-    $dane[] = ['Oznaczenie', 'państwowa cecha probiercza'];
+    if (!$srebro) $dane[] = ['Oznaczenie', 'państwowa cecha probiercza'];
     $dane[] = ['Opakowanie', 'pudełko jubilerskie'];
     $dane[] = ['Kod produktu', $sku];
     $h = '<p>' . htmlspecialchars($wstep, ENT_NOQUOTES) . '</p>';
@@ -125,9 +136,10 @@ echo "Produktow z brakujacym lub krotkim opisem (< $MIN znakow): " . count($do) 
 $plan = []; $licz = []; $pok = []; $krotkie = 0;
 foreach ($do as $r) {
     [$h, $rodz] = $buduj((int)$r['id'], $r['sku']); $licz[$rodz] = ($licz[$rodz] ?? 0) + 1;
+    if ($h === null) continue;
     if (mb_strlen($tekst($h)) < $MIN) $krotkie++;
     $plan[] = [$r, $h];
-    if (($tylko && count($pok) < 10) || (!isset($pok[$rodz]) && count($pok) < 5)) $pok[$rodz . count($pok)] = [$r['sku'], $h];
+    $ile[$rodz] = ($ile[$rodz] ?? 0) + 1; $pokS = $pokS ?? 0; if (count($tylko) > 20 && $ile[$rodz] <= 2 && count($pok) < 14) $pok[$rodz . count($pok)] = [$r['sku'], $h]; elseif (($tylko && count($tylko) <= 20 && count($pok) < 10) || (!isset($pok[$rodz]) && count($pok) < 5)) $pok[$rodz . count($pok)] = [$r['sku'], $h];
 }
 arsort($licz); echo "Rodzaje: " . implode(', ', array_map(fn($k, $v) => "$k $v", array_keys($licz), $licz)) . "\nNowych opisow krotszych niz $MIN znakow: $krotkie\n";
 foreach ($pok as [$s, $h]) { echo "\n===== $s =====\n" . trim(preg_replace(['~</p>|</li>|</h3>~', '~<li>~', '~<[^>]+>~', '~[ \t]+~'], ["\n", '  - ', '', ' '], $h)) . "\n"; }
