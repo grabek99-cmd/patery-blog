@@ -8,7 +8,7 @@
 $sklep = $argv[1] ?? ''; $tryb = $argv[2] ?? ($sklep === 'cofnij' ? 'cofnij' : '');
 $BANERY = [
  'patery' => ['naglowek' => 'Srebrny prezent na Boże Narodzenie 2026',
-              'tekst' => 'Ramki, kieliszki, świeczniki i sztućce ze srebra 925 – prezenty, które zostają na pokolenia. Grawer na życzenie.',
+              'tekst' => 'Ramki, kieliszki, świeczniki i sztućce ze srebra 925 – prezenty, które zostają na pokolenia. Grawer lub tabliczka z dedykacją na życzenie.',
               'przycisk' => 'Zobacz pomysły na prezent', 'link' => '/blog/prezent-na-boze-narodzenie-2026/'],
  'superpromocja' => ['naglowek' => 'Złoty prezent na Boże Narodzenie 2026',
               'tekst' => 'Złota biżuteria na prezent – przy zamówieniu dodaj grawerowaną tabliczkę z własną dedykacją.',
