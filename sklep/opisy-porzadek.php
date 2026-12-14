@@ -55,8 +55,11 @@ if ($cofnij) {
     }
     echo "Opisow do uporzadkowania: " . count($zm) . " (produktow: " . count(array_unique(array_column($zm, 'e'))) . ") | pominiete z Page Buildera: $pb\n";
     echo "  H1 -> H2: {$licz['h1']} | usuniete <font>: {$licz['font']} | wyczyszczone style (czcionka/rozmiar/kolor): {$licz['styl']} | usuniete puste akapity: {$licz['puste']}\n";
-    $tekst = fn($h) => trim(preg_replace('~\s+~u', ' ', strip_tags($h)));
-    $zmTekst = count(array_filter($zm, fn($r) => $tekst($r['v']) !== $tekst($r['n']))); echo "Opisow, w ktorych zmienil sie widoczny tekst: $zmTekst (powinno byc 0)\n";
+    $tekst = fn($h) => preg_replace('~[\s\x{00A0}]+~u', '', html_entity_decode(strip_tags($h), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $roz = array_values(array_filter($zm, fn($r) => $tekst($r['v']) !== $tekst($r['n']))); $zmTekst = count($roz);
+    echo "Opisow, w ktorych zmienil sie widoczny tekst: $zmTekst (powinno byc 0)\n";
+    foreach (array_slice($roz, 0, 3) as $r) { $a = $tekst($r['v']); $b = $tekst($r['n']); $i = 0; while ($i < mb_strlen($a) && mb_substr($a, $i, 1) === mb_substr($b, $i, 1)) $i++;
+        echo "  produkt ID {$r['e']}: PRZED ..." . mb_substr($a, max(0, $i - 30), 70) . "\n                    PO    ..." . mb_substr($b, max(0, $i - 30), 70) . "\n"; }
     if ($przyk) { echo "\nPrzyklad PRZED (poczatek kodu):\n  " . mb_substr(preg_replace('~\s+~', ' ', $przyk[0]), 0, 300) . "\nPO:\n  " . mb_substr(preg_replace('~\s+~', ' ', $przyk[1]), 0, 300) . "\n"; }
     if (!$tak) exit("\nPodglad - nic nie zmieniono. Zapis: dopisz tak\n");
     if ($zmTekst) exit("Zmienil sie widoczny tekst w $zmTekst opisach - przerywam, napisz do Claude\n");
