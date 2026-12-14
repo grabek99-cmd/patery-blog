@@ -49,12 +49,12 @@ $RODZ = [
  ['~naszyjnik|kolia~iu', 'naszyjnik', false, ['Naszyjnik dopełni zarówno codzienną, jak i wieczorową stylizację – to biżuteria, która zawsze przyciąga wzrok.', 'Elegancki naszyjnik to trafiony prezent na urodziny, rocznicę czy święta.']],
  ['~medalik~iu', 'medalik', false, ['Złoty medalik to tradycyjny prezent na chrzest, pierwszą komunię lub bierzmowanie – pamiątka na całe życie.', 'Medalik najczęściej wybierany jest na chrzest i komunię; można go nosić na łańcuszku przez lata.']],
  ['~krzyż~iu', 'krzyżyk', false, ['Złoty krzyżyk to tradycyjny prezent na chrzest, komunię lub bierzmowanie – pamiątka, która zostaje na całe życie.', 'Krzyżyk na łańcuszku to symbol wiary i piękny prezent od rodziców chrzestnych lub dziadków.']],
- ['~zawiesz|przywiesz|wisior|literk|charms~iu', 'zawieszka', false, ['Zawieszkę można nosić na łańcuszku lub bransoletce – to drobny, ale osobisty prezent na każdą okazję.', 'Zawieszka pozwala odmienić wygląd łańcuszka i jest świetnym pomysłem na upominek.']],
+ ['~zawiesz|przywiesz|wisior|literk|charms|serduszk|serce|aniołek|koniczyn|zodiak|gwiazdk~iu', 'zawieszka', false, ['Zawieszkę można nosić na łańcuszku lub bransoletce – to drobny, ale osobisty prezent na każdą okazję.', 'Zawieszka pozwala odmienić wygląd łańcuszka i jest świetnym pomysłem na upominek.']],
  ['~brosz~iu', 'broszka', false, ['Broszka to elegancki akcent, który odmieni marynarkę, płaszcz lub sukienkę.']],
  ['~spink~iu', 'spinki do mankietów', true, ['Złote spinki to elegancki prezent dla mężczyzny – na ślub, jubileusz czy awans.']],
  ['~zegar~iu', 'zegarek', false, ['Złoty zegarek to prezent na lata – na jubileusz, ślub lub wyjątkową rocznicę.']],
 ];
-$typ = function ($nazwa, $kat) use ($RODZ) { foreach ($RODZ as $r) if (preg_match($r[0], $nazwa)) return $r; foreach ($RODZ as $r) if (preg_match($r[0], $kat)) return $r; return [null, 'wyrób', false, ['To elegancka złota biżuteria – na co dzień i na prezent.']]; };
+$typ = function ($nazwa, $kat) use ($RODZ) { foreach ($RODZ as $r) if (preg_match($r[0], $nazwa)) return $r; foreach ($RODZ as $r) if (preg_match($r[0], $kat)) return $r; return [null, 'wyrób jubilerski', false, ['To elegancka złota biżuteria – na co dzień i na prezent.']]; };
 $kn = (int)$p->query("SELECT attribute_id FROM eav_attribute WHERE attribute_code='name' AND entity_type_id=3")->fetchColumn();
 
 $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN) {
@@ -67,7 +67,7 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN) {
     $det = str_ireplace([$nazwa, $czysta], '', $t);
     $det = preg_replace(['~\b(Waga|Masa)[^|.]*?(\d+[.,]?\d*)\s*(gram\w*|gr|g)\b\.?~iu', '~Masa wyrobu w gramach:\s*[\d.,]+~iu', '~(Szeroko|Wysoko|Długo|Średnic)\w*[^:]*:\s*[\d.,]+\s*(mm|cm)?~iu',
         '~Próba złota 585\.?|Złoto próby 585\.?|Złoto Próby 585|Państwowa (cecha|próba) probiercza( złota 585)?\.?|Pa[nń]stwowa cecha probiercza\.?|Pudełko jubilerskie w komplecie\.?|Pudełeczko w komplecie|W komplecie ozdobne pudełko\.?|Opakowanie w komplecie\.?|EAN\s*\d+\.?|Biżuteria złota posiada certyfikat oraz znak cechy państwowej próby probierczej\.?|Pierścionek wyceniony na sztuki,?\s*waga podana orientacyjnie\.?~iu',
-        '~\|~', '~\s+~u'], ['', '', '', '', ' ', ' '], $det);
+        '~\b(ren|rod)[- ]?\d+\b~iu', '~\b(Długość|Szerokość|Wysokość|Średnica)(?!\s+otworu)(\s+\p{L}+)?\s*:?\s*\d+[.,]?\d*\s*(mm|cm)\.?~iu', '~Opakowanie jubilerskie[^.]*\.?|Pudełko[^.]*w komplecie\.?~iu', '~\|~', '~(\s*\.\s*){2,}~u', '~\s+~u'], ['', '', '', '', '', '', '', ' ', '. ', ' '], $det);
     $det = trim($det, " .,:;-|"); if ($det !== '' && mb_strlen($det) > 6) { $det = mb_strtoupper(mb_substr($det, 0, 1)) . mb_substr($det, 1); if (!preg_match('~[.!]$~u', $det)) $det .= '.'; } else $det = '';
     if (preg_match('~kolczyk~iu', $det) && !preg_match('~kolczyk~iu', $nazwa)) $det = ''; // bledne zdanie z innego produktu
     $p585 = preg_match('~585~', $nazwa . ' ' . $t . ' ' . $meta . ' ' . $kat); $p375 = preg_match('~375~', $nazwa . ' ' . $t . ' ' . $meta);
@@ -76,11 +76,12 @@ $buduj = function ($e, $sku) use ($val, $tekst, $liczba, $typ, $p, $kn, $MIN) {
     $orient = preg_match('~orientacyjn~iu', $t);
     $sz = $liczba($val($e, 'szerokosc')); $wy = $liczba($val($e, 'wysokosc')); $dl = $liczba($val($e, 'dlugosc')); $sr = $liczba($val($e, 'srednica'));
     $dIl = $val($e, 'diamenty_ilosc'); $dMa = $liczba($val($e, 'diamenty_masa')); $dBc = $val($e, 'diamenty_barwa_czystosc'); $dSz = $val($e, 'diamenty_szlif');
-    $kam = []; foreach (['cyrkoni' => 'cyrkonie', 'brylant' => 'brylanty', 'diament' => 'diamenty', 'opal' => 'opal', 'akwamaryn' => 'akwamaryn', 'szafir' => 'szafir', 'rubin' => 'rubin', 'szmaragd' => 'szmaragd', 'topaz' => 'topaz', 'perł' => 'perła', 'onyks' => 'onyks', 'granat' => 'granat', 'ametyst' => 'kamień w kolorze ametystu', 'emali' => 'emalia'] as $k => $n) if (mb_stripos($nazwa . ' ' . $t, $k) !== false) $kam[] = $n;
+    $kam = []; foreach (['cyrkoni' => 'cyrkonie', 'brylant' => 'brylanty', 'diament(?!owan)' => 'diamenty', 'opal' => 'opal', 'akwamaryn' => 'akwamaryn', 'szafir' => 'szafir', 'rubin' => 'rubin', 'szmaragd' => 'szmaragd', 'topaz' => 'topaz', 'perł' => 'perła', 'onyks' => 'onyks', 'granat' => 'granat', 'ametyst' => 'kamień w kolorze ametystu', 'emali' => 'emalia'] as $k => $n) if (preg_match('~' . $k . '~iu', $nazwa . ' ' . $t)) $kam[] = $n;
     if ($dIl) $kam = array_values(array_diff($kam, ['brylanty', 'diamenty']));
     $zdlist = $zd; $i = crc32($sku) % count($zdlist);
     $zDod = $mn ? 'Wykonane' : ['m' => 'Wykonany', 'f' => 'Wykonana'][in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'f' : 'm'];
-    $wstep = "<strong>$czysta</strong> to " . ($mn ? 'złote ' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'złota ' : 'złoty ')) . "$rodz" . ($proba ? " ze <strong>złota próby " . explode(' ', $proba)[0] . "</strong>" : '') . ($kolor ? " (kolor złota: $kolor)" : '') . '. ' . $det
+    $przym = $mn ? 'złote ' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'złota ' : 'złoty ');
+    $wstep = "<strong>$czysta</strong> to " . ($proba ? "$rodz wykonan" . ($mn ? 'e' : (in_array($rodz, ['bransoletka', 'zawieszka', 'obrączka', 'broszka'], true) ? 'a' : 'y')) . " ze <strong>złota próby " . explode(' ', $proba)[0] . "</strong>" : $przym . $rodz) . ($kolor ? " (kolor złota: $kolor)" : '') . '. ' . $det
         . ($dIl ? " Zdobi " . ($mn ? 'je' : 'go') . " $dIl " . ((int)$dIl == 1 ? 'brylant' : ((int)$dIl < 5 ? 'brylanty' : 'brylantów')) . ($dMa ? " o łącznej masie $dMa ct" : '') . '.' : '');
     $wstep = preg_replace('~\s+~u', ' ', trim($wstep)) . ' ' . $zdlist[$i];
     $dane = [];
