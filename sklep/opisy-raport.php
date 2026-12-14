@@ -1,11 +1,13 @@
 <?php
-// opisy-raport.php - patery: TYLKO ODCZYT. Ocena SEO opisow produktow (pole "description", sklep PL) wlaczonych i widocznych produktow.
+// opisy-raport.php - patery / superpromocja (dowolny sklep): TYLKO ODCZYT. Ocena SEO opisow produktow (pole "description", sklep PL) wlaczonych i widocznych produktow.
 // Wynik: podsumowanie na ekranie + plik var/log/opisy-raport.csv (sku, nazwa, adres, dlugosc, problemy) do pobrania FileZilla.
 //   php ../private_html/opisy-raport.php
 ob_start(fn($b) => strtr($b, ['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z','Ą'=>'A','Ć'=>'C','Ę'=>'E','Ł'=>'L','Ń'=>'N','Ó'=>'O','Ś'=>'S','Ź'=>'Z','Ż'=>'Z']));
 $c = (include 'app/etc/env.php')['db']['connection']['default'];
 $p = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['dbname'] . ';charset=utf8mb4', $c['username'], $c['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $a = fn($k) => (int)$p->query("SELECT attribute_id FROM eav_attribute WHERE attribute_code='$k' AND entity_type_id=4")->fetchColumn();
+$BAZA = rtrim((string)$p->query("SELECT value FROM core_config_data WHERE path='web/secure/base_url' ORDER BY FIELD(scope,'stores','websites','default') LIMIT 1")->fetchColumn(), '/') . '/';
+$DOM = preg_quote(preg_replace('~^https?://(www\\.)?|/.*$~', '', $BAZA), '~');
 $NM = $a('name'); $DS = $a('description'); $ST = $a('status'); $VI = $a('visibility');
 $rows = $p->query("SELECT e.entity_id id, TRIM(e.sku) sku,
   COALESCE((SELECT value FROM catalog_product_entity_varchar WHERE entity_id=e.entity_id AND attribute_id=$NM AND store_id=1),(SELECT value FROM catalog_product_entity_varchar WHERE entity_id=e.entity_id AND attribute_id=$NM AND store_id=0)) nazwa,
@@ -36,7 +38,7 @@ foreach ($rows as $r) {
     elseif ($len < 150) $pr[] = 'b_krotki';
     elseif ($len < 300) $pr[] = 'krotki';
     if ($len > 0 && count($grupy[md5(mb_strtolower($t))]) > 1) $pr[] = 'duplikat';
-    $slowa = array_filter(preg_split('~[^\p{L}]+~u', mb_strtolower((string)$r['nazwa'])), fn($w) => mb_strlen($w) >= 5 && !in_array($w, ['srebrny', 'srebrna', 'srebrne', 'srebra', 'gram', 'sztuki', 'sztuk', 'komplet', 'zestaw']));
+    $slowa = array_filter(preg_split('~[^\p{L}]+~u', mb_strtolower((string)$r['nazwa'])), fn($w) => mb_strlen($w) >= 5 && !in_array($w, ['srebrny', 'srebrna', 'srebrne', 'srebra', 'złoty', 'złota', 'złote', 'złota', 'próby', 'gram', 'sztuki', 'sztuk', 'komplet', 'zestaw']));
     if ($len > 0 && $slowa && !array_filter($slowa, fn($w) => mb_stripos($t, mb_substr($w, 0, max(5, mb_strlen($w) - 2))) !== false)) $pr[] = 'nazwa';
     if (preg_match('~Ã[\x{0080}-\x{00BF}\x{2018}-\x{203A}³]|Ä[\x{0080}-\x{00BF}\x{2018}-\x{203A}…™‡]|Å[\x{0080}-\x{00BF}\x{2018}-\x{203A}¼º»„›]|â€~u', $t)) $pr[] = 'kodowanie';
     $en = preg_match_all('~\b(the|with|and|for|this|silver|made|from|your)\b~i', $t); $pl = preg_match_all('~\b(i|w|z|na|do|ze|jest|się|oraz)\b~iu', $t);
@@ -45,11 +47,11 @@ foreach ($rows as $r) {
     if (preg_match('~<h1\b~i', $h)) $pr[] = 'h1';
     if (preg_match('~<font\b|style\s*=\s*["\'][^"\']*(font-family|font-size|color)~i', $h)) $pr[] = 'style';
     if (preg_match('~<(p|span|div|strong)[^>]*>(\s|&nbsp;|<br\s*/?>)*</\1>~i', $h)) $pr[] = 'puste';
-    if (preg_match_all('~href=["\']https?://(?!(www\.)?patery\.com\.pl)~i', $h)) $pr[] = 'linki';
+    if (preg_match_all('~href=["\']https?://(?!(www\.)?' . $DOM . ')~i', $h)) $pr[] = 'linki';
     if (strpos($h, 'data-content-type=') !== false) $pr[] = 'pagebuilder';
     if ($len > 50 && preg_match_all('~\p{Lu}~u', $t) > 0.4 * preg_match_all('~\p{L}~u', $t)) $pr[] = 'caps';
     foreach ($pr as $x) $st[$x]++;
-    $wyniki[] = [$r['sku'], $r['nazwa'], 'https://www.patery.com.pl/' . $r['url'], $len, (float)$r['stan'] > 0 ? 'tak' : 'nie', implode(', ', array_map(fn($x) => $NAZWY[$x], $pr))];
+    $wyniki[] = [$r['sku'], $r['nazwa'], $BAZA . $r['url'], $len, (float)$r['stan'] > 0 ? 'tak' : 'nie', implode(', ', array_map(fn($x) => $NAZWY[$x], $pr))];
 }
 sort($dl); $n = count($dl);
 echo "Sprawdzono wlaczonych i widocznych produktow: $n | mediana dlugosci opisu: " . ($n ? $dl[intdiv($n, 2)] : 0) . " znakow\n\n";
