@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) { exit(1); }
 list($repo, $logf, $statef) = $args;
 $GLOBALS['bs_kat'] = preg_replace('/[^a-z0-9-]/', '', $args[3] ?? 'wpisy') ?: 'wpisy';
 $GLOBALS['bs_en'] = ($args[4] ?? 'pl') === 'en';
-$GLOBALS['bs_log'] = $logf; $GLOBALS['bs_statef'] = $statef;
+$GLOBALS['bs_log'] = $logf; $GLOBALS['bs_statef'] = $statef; $GLOBALS['bs_repo'] = $repo;
 function lg($t) { file_put_contents($GLOBALS['bs_log'], date('Y-m-d H:i:s') . " $t\n", FILE_APPEND); echo "$t\n"; }
 require_once ABSPATH . 'wp-admin/includes/media.php';
 require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -35,7 +35,12 @@ function zdjecie($M, $img, $pid) {
     } else {
         $url = $M . $img['src'];
     }
-    $tmp = download_url($url, 60);
+    // grafiki z naszego repozytorium bierzemy z lokalnej kopii (raw.githubusercontent bywa chwilowo 404 tuz po wyslaniu)
+    if (preg_match('#^https://raw\.githubusercontent\.com/grabek99-cmd/patery-blog/[^/]+/(grafiki/[A-Za-z0-9._-]+)$#', $url, $mm) && is_file($GLOBALS['bs_repo'] . '/' . $mm[1])) {
+        $tmp = wp_tempnam($img['file']); copy($GLOBALS['bs_repo'] . '/' . $mm[1], $tmp);
+    } else {
+        $tmp = download_url($url, 60);
+    }
     if (is_wp_error($tmp)) { return $tmp; }
     $aid = media_handle_sideload(['name' => $img['file'], 'tmp_name' => $tmp], $pid, $img['title']);
     if (is_wp_error($aid)) { @unlink($tmp); return $aid; }
