@@ -1,0 +1,43 @@
+{
+  "slug": "stol-sylwestrowy",
+  "title": "Stół sylwestrowy – jak elegancko nakryć stół na noc 31 grudnia",
+  "excerpt": "Stół sylwestrowy w srebrze i złocie: kolory, kieliszki na toast o północy, karafka, przekąski na tacach i miseczka z 12 winogronami szczęścia. Praktyczna ściąga na 31 grudnia.",
+  "category": 23,
+  "tags": ["stół sylwestrowy", "sylwester", "dekoracja stołu", "srebrne kieliszki", "12 winogron", "poradnik"],
+  "yoast": {
+    "focuskw": "stół sylwestrowy",
+    "title": "Stół sylwestrowy – jak nakryć elegancko na 31 grudnia | Patery",
+    "metadesc": "Stół sylwestrowy w srebrze i złocie: kolory, kieliszki na toast, karafka, przekąski na tacach i 12 winogron o północy. Ściąga na 31 grudnia."
+  },
+  "film": {"video": "SNzbivTS2Ck", "tytul": "Piękny stół tworzy piękne chwile"},
+  "images": {
+    "IMG2": {
+      "url": "https://raw.githubusercontent.com/grabek99-cmd/patery-blog/main/grafiki/stol-sylwestrowy-sciaga.jpg",
+      "file": "stol-sylwestrowy-sciaga.jpg",
+      "title": "Stół sylwestrowy – lista na 31 grudnia",
+      "alt": "Ściąga: stół sylwestrowy – co przygotować na 31 grudnia, 6 punktów",
+      "caption": "Ściąga: stół sylwestrowy krok po kroku"
+    },
+    "IMG3": {
+      "produkt": "https://www.patery.com.pl/misa-na-owoce-vanna.html",
+      "file": "stol-sylwestrowy-srebrna-misa-vanna.jpg",
+      "title": "Srebrna misa na owoce Vanna",
+      "alt": "Srebrna misa na owoce Vanna – na 12 winogron o północy na stole sylwestrowym",
+      "caption": "Srebrna misa na winogrona szczęścia"
+    },
+    "IMG4": {
+      "produkt": "https://www.patery.com.pl/komplet-srebrnych-kieliszkow-do-wodki-6-szt-na-tacy-mlotkowany-pozlacany.html",
+      "file": "stol-sylwestrowy-kieliszki-na-tacy-pozlacane.jpg",
+      "title": "Komplet 6 srebrnych kieliszków na tacy, młotkowany, pozłacany",
+      "alt": "Srebrne pozłacane kieliszki na tacy – toast o północy na stole sylwestrowym",
+      "caption": "Srebrne kieliszki na tacy – gotowe do noworocznego toastu"
+    }
+  },
+  "featured": {
+    "url": "https://raw.githubusercontent.com/grabek99-cmd/patery-blog/main/grafiki/stol-sylwestrowy-baner.jpg",
+    "file": "stol-sylwestrowy.jpg",
+    "title": "Stół sylwestrowy w srebrze i złocie",
+    "alt": "Stół sylwestrowy w srebrze i złocie – jak nakryć stół na noc 31 grudnia, Patery.com.pl",
+    "caption": "Stół sylwestrowy – elegancko na noc 31 grudnia"
+  }
+}
