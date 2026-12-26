@@ -13,6 +13,12 @@ $BANERY = [
  'superpromocja' => ['naglowek' => 'Złoty prezent na Boże Narodzenie 2026',
               'tekst' => 'Złota biżuteria na prezent – przy zamówieniu dodaj grawerowaną tabliczkę z własną dedykacją.',
               'przycisk' => '', 'link' => ''],
+ // karnawal: ten sam blok (znaczniki swieta-start/end), wiec "cofnij" tez go usuwa
+ 'patery-karnawal' => ['naglowek' => 'Srebro na sylwestrowy i karnawałowy stół',
+              'nad' => 'Sylwester i karnawał 2027', 'ikony' => '&#127881;&#10024;&#127917;',
+              'tekst' => 'Kieliszki na toast, patery na pączki, tace i cukiernice ze srebra 925 – na noc 31 grudnia, bale, ostatki i tłusty czwartek.',
+              'przyciski' => [['Stół sylwestrowy', '/blog/stol-sylwestrowy/'], ['Przyjęcie karnawałowe', '/blog/przyjecie-karnawalowe/']],
+              'tlo' => 'linear-gradient(135deg,#7a1c4b 0%,#3d0b2a 100%)', 'cien' => 'rgba(61,11,42,.25)', 'konfetti' => true],
 ];
 $e = include getcwd() . '/app/etc/env.php'; $d = $e['db']['connection']['default']; $x = $e['db']['table_prefix'] ?? '';
 $p = new PDO('mysql:host=' . $d['host'] . ';dbname=' . $d['dbname'] . ';charset=utf8mb4', $d['username'], $d['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -48,16 +54,21 @@ if ($tryb === 'cofnij') {
     if (!preg_match($re, $pg['content'])) exit("Brak banera - nic do usuniecia\n");
     $zapisz(preg_replace($re, '', $pg['content']), 'Usunieto baner swiateczny'); exit;
 }
-if (!isset($BANERY[$sklep])) exit("Podaj sklep: patery albo superpromocja\n");
+if (!isset($BANERY[$sklep])) exit("Podaj: patery, superpromocja albo patery-karnawal\n");
 $b = $BANERY[$sklep];
 $h = fn($t) => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
 $platki = ''; foreach ([[4, 12, 22], [12, 62, 16], [22, 28, 13], [30, 80, 20], [48, 8, 15], [58, 70, 12], [70, 20, 18], [80, 52, 14], [90, 85, 17], [95, 35, 12], [40, 45, 11], [65, 90, 13]] as [$l, $t, $r])
     $platki .= "<span aria-hidden=\"true\" style=\"position:absolute;left:$l%;top:$t%;font-size:{$r}px;color:rgba(255,255,255,.35);line-height:1;\">&#10052;</span>";
-$btn = $b['przycisk'] ? "<a href=\"{$h($b['link'])}\" style=\"display:inline-block;margin-top:14px;padding:11px 26px;background:#e9c86a;color:#5a0a10;font-weight:700;text-decoration:none;border-radius:30px;letter-spacing:.3px;\">{$h($b['przycisk'])} →</a>" : '';
-$baner = "<!-- swieta-start -->\n<div style=\"position:relative;overflow:hidden;margin:24px 0 28px;padding:30px 18px 28px;border-radius:14px;text-align:center;background:linear-gradient(135deg,#8c111c 0%,#5a0a10 100%);border:2px solid #d4ad54;box-shadow:0 6px 18px rgba(90,10,16,.25);\">"
+if (!empty($b['konfetti'])) { $platki = ''; $kol = ['#e9c86a', '#f4c2d7', '#ffffff', '#d4ad54']; $i = 0;
+    foreach ([[4, 14], [9, 70], [15, 35], [22, 85], [28, 10], [35, 60], [44, 88], [52, 18], [60, 75], [67, 30], [74, 90], [81, 12], [87, 55], [93, 80], [97, 25]] as [$l, $t]) {
+        $c = $kol[$i++ % 4]; $w = 6 + ($i % 3) * 2; $rot = ($i * 37) % 180;
+        $platki .= "<span aria-hidden=\"true\" style=\"position:absolute;left:$l%;top:$t%;width:{$w}px;height:" . ($i % 2 ? $w : 4) . "px;background:$c;opacity:.55;border-radius:" . ($i % 2 ? '50%' : '1px') . ";transform:rotate({$rot}deg);\"></span>"; } }
+$przyciski = $b['przyciski'] ?? ($b['przycisk'] ? [[$b['przycisk'], $b['link']]] : []);
+$btn = implode(' ', array_map(fn($x) => "<a href=\"{$h($x[1])}\" style=\"display:inline-block;margin:14px 6px 0;padding:11px 26px;background:#e9c86a;color:#5a0a10;font-weight:700;text-decoration:none;border-radius:30px;letter-spacing:.3px;\">{$h($x[0])} →</a>", $przyciski));
+$baner = "<!-- swieta-start -->\n<div style=\"position:relative;overflow:hidden;margin:24px 0 28px;padding:30px 18px 28px;border-radius:14px;text-align:center;background:" . ($b['tlo'] ?? 'linear-gradient(135deg,#8c111c 0%,#5a0a10 100%)') . ";border:2px solid #d4ad54;box-shadow:0 6px 18px " . ($b['cien'] ?? 'rgba(90,10,16,.25)') . ";\">"
  . $platki
- . "<div style=\"position:relative;font-size:26px;letter-spacing:10px;line-height:1;\" aria-hidden=\"true\">&#127876;&#11088;&#127873;</div>"
- . "<p style=\"position:relative;margin:10px 0 4px;color:#e9c86a;font-style:italic;font-size:17px;\">Wesołych Świąt!</p>"
+ . "<div style=\"position:relative;font-size:26px;letter-spacing:10px;line-height:1;\" aria-hidden=\"true\">" . ($b['ikony'] ?? '&#127876;&#11088;&#127873;') . "</div>"
+ . "<p style=\"position:relative;margin:10px 0 4px;color:#e9c86a;font-style:italic;font-size:17px;\">" . $h($b['nad'] ?? 'Wesołych Świąt!') . "</p>"
  . "<p style=\"position:relative;margin:0 0 8px;color:#fdf6e7;font-size:clamp(22px,4vw,34px);line-height:1.2;font-weight:700;\">{$h($b['naglowek'])}</p>"
  . "<p style=\"position:relative;margin:0 auto;max-width:640px;color:#fdf6e7;font-size:16px;line-height:1.5;\">{$h($b['tekst'])}</p>"
  . ($btn ? "<div style=\"position:relative;\">$btn</div>" : '')
@@ -75,6 +86,6 @@ if (preg_match('~Slider[^}]*\}\}\s*(&lt;/div&gt;|</div>)~', $nowa, $m, PREG_OFFS
 } else $nowa = $wstaw . $nowa;
 echo "Miejsce banera: $gdzie" . ($pb ? ' (Page Builder)' : '') . "\n";
 echo "\nPoczatek obecnej tresci strony (500 znakow):\n" . mb_substr(preg_replace($re, '', $pg['content']), 0, 500) . "\n";
-echo "\nBaner ($sklep): {$b['naglowek']} | " . ($b['przycisk'] ? "przycisk -> {$b['link']}" : 'bez przycisku') . "\n";
+echo "\nBaner ($sklep): {$b['naglowek']} | " . ($przyciski ? 'przyciski -> ' . implode(', ', array_column($przyciski, 1)) : 'bez przycisku') . "\n";
 if ($tryb !== 'tak') exit("\nPodglad - nic nie zmieniono. Wstawienie: dopisz tak\n");
 $zapisz($nowa, 'Wstawiono baner swiateczny');
