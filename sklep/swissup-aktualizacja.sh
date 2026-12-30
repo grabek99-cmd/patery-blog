@@ -72,7 +72,7 @@ wdroz() { # wspolne dla tak/cofnij; $1 = znacznik daty
 }
 podsumowanie() {
   echo; echo "=== PODSUMOWANIE ($SKLEP) ==="
-  composer show "swissup/*" 2>/dev/null | grep -E "module-(ajaxlayered|ajaxpro|pagespeed|cache-warmer|css-shake|core|firecheckout) " | awk '{print "  "$1" "$2}'
+  composer show "swissup/*" 2>/dev/null | grep -E "module-(ajaxlayerednavigation|ajaxpro|pagespeed|cache-warmer|css-shake|core|firecheckout) " | awk '{print "  "$1" "$2}'
   poprawki
   echo -n "  baza: "; php bin/magento setup:db:status 2>&1 | tail -1
   echo -n "  poprawki Adobe: "; php vendor/bin/patch-status 2>/dev/null | php -r '$j=json_decode(stream_get_contents(STDIN),true); if(!$j){echo "nie odczytano\n";exit;} echo "brakuje ",count((array)($j["missing_patches"]??[])),", "; $t=json_encode($j); foreach(["CVE-2026-75650","CVE-2026-103849"] as $c) echo $c," ",(preg_match("~$c.{0,200}?(PROTECTED|VULNERABLE|NOT_APPLICABLE)~",$t,$m)?$m[1]:"?")," "; echo "\n";'
