@@ -58,7 +58,7 @@ sri() { # $1 katalog odkladania, $2 czy plik byl wczesniej (tak/nie), $3 jezyki.
   json_ok $F >/dev/null || { mv $F "$1/sri-uszkodzony.json"; echo "  sri-hashes.json: USZKODZONY, odlozony"; return; }
   [ "$SKLEP" = hbdyveqsnw ] || { echo -n "  sri-hashes.json: "; json_ok $F; return; }
   cp -p $F "$1/sri-hashes-pelny.json"
-  php -r '$f=$argv[1];$a=json_decode(file_get_contents($f),true);$b=[];foreach($a as $k=>$v) if(preg_match("#/js/bundle/|requirejs|Magento_Csp#",$k)) $b[$k]=$v; echo "  sri-hashes.json odchudzony: ",count($a)," -> ",count($b),"\n"; if(count($b)<3||count($b)>300) exit(1); file_put_contents($f,json_encode($b,JSON_UNESCAPED_SLASHES));' $F \
+  php -r '$f=$argv[1];$a=json_decode(file_get_contents($f),true);$b=[];foreach($a as $k=>$v) if(strpos($k,"Swissup/argento-luxury/")!==false && preg_match("#/js/bundle/|requirejs|Magento_Csp#",$k)) $b[$k]=$v; echo "  sri-hashes.json odchudzony: ",count($a)," -> ",count($b),"\n"; if(count($b)<3||count($b)>300) exit(1); file_put_contents($f,json_encode($b,JSON_UNESCAPED_SLASHES));' $F \
     || { mv $F "$1/sri-odlozony.json"; echo "  sri-hashes.json: nietypowa liczba wpisow, odlozony"; }
 }
 wdroz() { # wspolne dla tak/cofnij; $1 = znacznik daty
