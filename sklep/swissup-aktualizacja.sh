@@ -4,7 +4,7 @@
 #   bash ../private_html/swissup-aktualizacja.sh tak       - aktualizacja w trybie serwisowym
 #   bash ../private_html/swissup-aktualizacja.sh cofnij    - powrot do wersji sprzed ostatniego "tak"
 # Patery (2.4.7): sri-hashes.json jest po wdrozeniu odchudzany do bundle/requirejs/Magento_Csp (kajecik 56.1).
-TRYB="${1:-podglad}"
+TRYB=$(printf %s "${1:-podglad}" | tr -cd a-z)  # bez niewidocznych znakow z wklejania
 SKLEP=$(basename "$(dirname "$PWD")")
 P=../private_html
 LOG=$P/swissup-aktualizacja.log
@@ -105,7 +105,7 @@ podglad)
   echo "=== KONIEC PODGLADU (nic nie zmieniono) ===" ;;
 tak)
   G=$(TZ=Europe/Warsaw date +%H%M); G=$((10#$G))
-  if [ $G -ge 2145 ] || [ $G -lt 1800 ]; then echo "STOP: uruchamiac miedzy 18:00 a 21:45 (potem import i nocne zadania)."; exit 1; fi
+  if [ $G -ge 2145 ] || [ $G -lt 700 ] || { [ $G -lt 1800 ] && [ "$TERAZ" != 1 ]; }; then echo "STOP: uruchamiac miedzy 18:00 a 21:45 (w dzien tylko swiadomie: TERAZ=1 przed bash)."; exit 1; fi
   if [ -f var/.maintenance.flag ]; then echo "STOP: sklep juz jest w trybie serwisowym (przerwana aktualizacja?). Wklej to do czatu."; exit 1; fi
   D=$(date +%m%d-%H%M); K=$P/swissup-kopia-$D; mkdir -p $K || exit 1
   JEZ=$(ls -1 $MOTYW 2>/dev/null | grep -E '^[a-z]{2}_[A-Z]{2}$' | tr '\n' ' '); [ -n "$JEZ" ] || JEZ=pl_PL
